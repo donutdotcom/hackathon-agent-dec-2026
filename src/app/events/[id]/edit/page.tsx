@@ -24,11 +24,13 @@ export default async function EditEventPage({
   );
   if (!event) notFound();
   return (
-    <main>
-      <p><Link href={`/events/${id}`}>← Back to event</Link></p>
-      <h1>Edit event</h1>
-      {error && <p role="alert">Name, date and venue are required.</p>}
-      <EventForm action={updateEvent.bind(null, id)} values={event} submitLabel="Save changes" />
+    <main className="container page page-narrow">
+      <Link href={`/events/${id}`} className="back">← {event.name}</Link>
+      <div className="page-head">
+        <h1>Edit event</h1>
+      </div>
+      {error && <p role="alert" className="alert" style={{ marginBottom: 20 }}>Name, date and venue are required.</p>}
+      <EventForm action={updateEvent.bind(null, id)} values={event} submitLabel="Save changes" cancelHref={`/events/${id}`} />
     </main>
   );
 }

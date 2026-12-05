@@ -8,7 +8,7 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
 
 - **Commit as we go.** Commit after each meaningful step; don't wait to be asked. End commit messages with the Co-Authored-By line.
 - This folder is its own git repo (`main`). The parent `~/workspace/sandbox` is a different repo, so never commit there.
-- **Plain HTML only** for now: no CSS, no styling libs, no Tailwind. Design comes later.
+- **Styling is plain CSS** in `src/app/globals.css` (tokens on `:root`, then small classes like `.card`, `.btn`, `.badge`, `.pill`, `.event-row`, `.stats`, `.table`). No Tailwind or CSS libraries. Font: Plus Jakarta Sans via `next/font/google`. The look follows the organizer mock: warm off-white background, royal-blue primary, rounded white cards. The shared header is `src/components/TopBar.tsx`, rendered by the root layout.
 - Never commit `.env` (it's gitignored). `.env.example` is the template. Some values may be reused on Vercel later.
 - **Keep all data. Never delete rows**, test data included. Conversation data feeds improvements and organizer reports.
 - **Changes to the live Keiki agent need the user's OK first.** That includes tools, prompt, secrets, lines and webhooks. Read-only Keiki calls are fine.
@@ -18,7 +18,7 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
 - Next.js 16 (App Router, TypeScript, `src/`, alias `@/*`), React 19, `pg`, `@anthropic-ai/sdk`, `zod` v4. Deploy target: Vercel (not set up yet).
 - Postgres: local Postgres.app, database `event_boost`, `DATABASE_URL=postgres://localhost:5432/event_boost`.
 - Commands:
-  - `npm run dev`: dev server on :3000. The preview config is `web` in `.claude/launch.json`.
+  - `npm run dev`: dev server on :3000. The preview config is `web` in `.claude/launch.json`; `web-alt` runs on :3010 for when :3000 is taken (e.g. a worktree while the main checkout serves the funnel). Session cookies are shared across localhost ports.
   - `npm run build`
   - `npm run typecheck`
   - `npm run db:create`

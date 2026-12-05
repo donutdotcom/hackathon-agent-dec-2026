@@ -1,4 +1,6 @@
-// Shared by "New event" and "Edit event". Plain HTML on purpose.
+// Shared by "New event" and "Edit event".
+import Link from "next/link";
+
 export type EventFormValues = {
   name?: string;
   event_date?: string;
@@ -11,45 +13,55 @@ export function EventForm({
   action,
   values = {},
   submitLabel,
+  cancelHref,
 }: {
   action: (formData: FormData) => Promise<void>;
   values?: EventFormValues;
   submitLabel: string;
+  cancelHref: string;
 }) {
   return (
-    <form action={action}>
-      <p><label>Event name<br /><input type="text" name="name" required defaultValue={values.name} /></label></p>
-      <p><label>Date<br /><input type="date" name="event_date" required defaultValue={values.event_date} /></label></p>
-      <p>
-        <label>
-          Venue (address, or software like Zoom)<br />
-          <input type="text" name="venue" required defaultValue={values.venue} />
+    <form action={action} className="card form">
+      <label className="field">
+        <span className="field-label">Event name</span>
+        <input type="text" name="name" required defaultValue={values.name} placeholder="AI Builders Night" />
+      </label>
+      <div className="row" style={{ alignItems: "flex-start", gap: 20 }}>
+        <label className="field" style={{ flex: "1 1 180px" }}>
+          <span className="field-label">Date</span>
+          <input type="date" name="event_date" required defaultValue={values.event_date} />
         </label>
-      </p>
-      <p>
-        <label>
-          Company goal: what you want attendees to get out of it (up to 500 characters)<br />
-          <textarea name="company_goal" maxLength={500} rows={5} cols={60} defaultValue={values.company_goal ?? ""} />
+        <label className="field" style={{ flex: "2 1 260px" }}>
+          <span className="field-label">Venue</span>
+          <input type="text" name="venue" required defaultValue={values.venue} placeholder="An address, or Zoom, YouTube Live…" />
         </label>
-      </p>
-      <fieldset>
-        <legend>After the event (optional)</legend>
-        <p>
-          A question or message for attendees once the event is over. Ask for feedback, point them to a
-          next step, or just thank them for coming. If it&apos;s a question, their answers show up on the event page.
+      </div>
+      <label className="field">
+        <span className="field-label">Company goal</span>
+        <span className="field-hint">What you want attendees to get out of it. The agent uses this to pick intros. Up to 500 characters.</span>
+        <textarea name="company_goal" maxLength={500} rows={4} defaultValue={values.company_goal ?? ""} />
+      </label>
+      <fieldset className="fieldset">
+        <legend>After the event <span className="faint">(optional)</span></legend>
+        <p className="field-hint">
+          A question or message for attendees once the event is over. Ask for feedback, point them to a next step, or
+          just thank them for coming. If it&apos;s a question, their answers show up on the event page.
         </p>
-        <p>
-          Examples: &quot;What was the best conversation you had tonight?&quot;, &quot;Thanks for coming! Slides and the
-          recording are at example.com/recap&quot;, &quot;Want a 15-minute demo of our product? Reply yes and we&apos;ll set it up.&quot;
-        </p>
-        <p>
-          <label>
-            Question or message (up to 500 characters). Leave empty for a simple thank-you.<br />
-            <textarea name="post_event_cta" maxLength={500} rows={4} cols={60} defaultValue={values.post_event_cta ?? ""} />
-          </label>
-        </p>
+        <ul className="examples">
+          <li>&ldquo;What was the best conversation you had tonight?&rdquo;</li>
+          <li>&ldquo;Thanks for coming! Slides and the recording are at example.com/recap&rdquo;</li>
+          <li>&ldquo;Want a 15-minute demo of our product? Reply yes and we&apos;ll set it up.&rdquo;</li>
+        </ul>
+        <label className="field">
+          <span className="field-label">Question or message</span>
+          <span className="field-hint">Up to 500 characters. Leave empty for a simple thank-you.</span>
+          <textarea name="post_event_cta" maxLength={500} rows={3} defaultValue={values.post_event_cta ?? ""} />
+        </label>
       </fieldset>
-      <p><button type="submit">{submitLabel}</button></p>
+      <div className="form-actions">
+        <button type="submit" className="btn btn-primary">{submitLabel}</button>
+        <Link href={cancelHref} className="btn">Cancel</Link>
+      </div>
     </form>
   );
 }
