@@ -1,0 +1,1 @@
+Hi! I'm at {event_name} and want to meet the right people. Event code {event_code}

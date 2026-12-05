@@ -1,0 +1,1 @@
+Find the best people at the event for this person to meet. Each match comes with their name, headline, a reason and an opener the person can use. Call it once you know their name, what they do and who they want to meet, and again whenever they ask for more matches or change what they're looking for. An empty list means nobody at the event is a good fit yet.

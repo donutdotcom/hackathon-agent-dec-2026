@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { upsertAttendee, findAttendeeByIdentity } from "@/lib/attendees";
+import { upsertAttendee, findAttendeeByIdentity, eventsForAttendee } from "@/lib/attendees";
 import { keikiAuthorized, unauthorized } from "@/lib/keiki-auth";
 
 const Body = z.object({
@@ -23,10 +23,11 @@ export async function POST(req: Request) {
   return Response.json(result);
 }
 
-// GET /api/keiki/attendee?identity=+1555... — what we already know about this person.
+// GET /api/keiki/attendee?identity=+1555... — what we already know about this person, and their events.
 export async function GET(req: Request) {
   if (!keikiAuthorized(req)) return unauthorized();
   const identity = new URL(req.url).searchParams.get("identity") ?? "";
   const attendee = await findAttendeeByIdentity(identity);
-  return Response.json({ attendee });
+  const events = attendee ? await eventsForAttendee(attendee.id) : [];
+  return Response.json({ attendee, events });
 }

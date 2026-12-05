@@ -1,4 +1,4 @@
-import { pool, one } from "./db";
+import { pool, one, query } from "./db";
 import { parseIdentity } from "./identity";
 
 export type AttendeeInput = {
@@ -23,12 +23,36 @@ export type Attendee = {
   profile: Record<string, unknown>;
 };
 
+export type EventInfo = {
+  id: string;
+  name: string;
+  code: string;
+  date: string;
+  venue: string;
+  company_goal: string | null;
+  organizer: string;
+};
+
+const ATTENDEE_FIELDS = "id, name, headline, bio, interests, looking_for, profile";
+
 export async function findAttendeeByIdentity(raw: string) {
   const { kind, value } = parseIdentity(raw);
   return one<Attendee>(
-    `SELECT a.* FROM attendees a JOIN attendee_identities i ON i.attendee_id = a.id
+    `SELECT ${ATTENDEE_FIELDS.split(", ").map((f) => `a.${f}`).join(", ")}
+     FROM attendees a JOIN attendee_identities i ON i.attendee_id = a.id
      WHERE i.kind = $1 AND i.value = $2`,
     [kind, value],
+  );
+}
+
+/** Events an attendee has joined, newest first. */
+export async function eventsForAttendee(attendeeId: string) {
+  return query<EventInfo>(
+    `SELECT e.id, e.name, e.join_code AS code, e.event_date::text AS date, e.venue, e.company_goal,
+            o.company_name AS organizer
+     FROM event_attendees ea JOIN events e ON e.id = ea.event_id JOIN organizers o ON o.id = e.organizer_id
+     WHERE ea.attendee_id = $1 ORDER BY e.event_date DESC`,
+    [attendeeId],
   );
 }
 
@@ -74,10 +98,12 @@ export async function upsertAttendee(input: AttendeeInput) {
       ],
     );
 
-    let event: { id: string; name: string } | null = null;
+    let event: EventInfo | null = null;
     if (input.event_code) {
-      const ev = await c.query<{ id: string; name: string }>(
-        "SELECT id, name FROM events WHERE upper(join_code) = upper($1)",
+      const ev = await c.query<EventInfo>(
+        `SELECT e.id, e.name, e.join_code AS code, e.event_date::text AS date, e.venue, e.company_goal,
+                o.company_name AS organizer
+         FROM events e JOIN organizers o ON o.id = e.organizer_id WHERE upper(e.join_code) = upper($1)`,
         [input.event_code.trim()],
       );
       event = ev.rows[0] ?? null;
@@ -90,7 +116,8 @@ export async function upsertAttendee(input: AttendeeInput) {
       }
     }
     await c.query("COMMIT");
-    return { attendeeId, event, eventCodeNotFound: Boolean(input.event_code && !event) };
+    const attendee = await one<Attendee>(`SELECT ${ATTENDEE_FIELDS} FROM attendees WHERE id = $1`, [attendeeId]);
+    return { attendee, event, eventCodeNotFound: Boolean(input.event_code && !event) };
   } catch (e) {
     await c.query("ROLLBACK");
     throw e;

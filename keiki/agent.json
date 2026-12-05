@@ -1,0 +1,44 @@
+{
+  "agentId": "84d1d50e-3197-477d-9314-ca252a66c774",
+  "settings": {
+    "name": "Event Agent",
+    "model": "anthropic/claude-sonnet-5.5",
+    "reasoningEffort": "low",
+    "maxSteps": 8,
+    "historyLimit": 30,
+    "features": {
+      "sandbox": false,
+      "mcp": false,
+      "scrape": false,
+      "browser": false,
+      "memory": false,
+      "subagents": false,
+      "media": true,
+      "guards": true,
+      "steering": true
+    }
+  },
+  "tools": {
+    "save_attendee_profile": {
+      "type": "object",
+      "properties": {
+        "event_code": { "type": "string", "description": "Event code, e.g. EV-9R6DPT" },
+        "name": { "type": "string" },
+        "headline": { "type": "string", "description": "Role and company, e.g. 'Founder, Acme'" },
+        "bio": { "type": "string" },
+        "interests": { "type": "array", "items": { "type": "string" }, "description": "A few short tags" },
+        "looking_for": { "type": "string", "description": "Who they want to meet, one sentence" },
+        "goals": { "type": "string", "description": "What they want out of this event" }
+      }
+    },
+    "find_matches": {
+      "type": "object",
+      "properties": {
+        "event_code": { "type": "string", "description": "Event code, e.g. EV-9R6DPT" },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 5 }
+      },
+      "required": ["event_code"]
+    },
+    "get_my_profile": { "type": "object", "properties": {} }
+  }
+}

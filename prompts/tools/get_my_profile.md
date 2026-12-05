@@ -1,0 +1,1 @@
+Look up what we already know about the person you're texting: their profile and the events they've joined (with codes). Use it when they message without an event code, or to recall a returning attendee.

@@ -2,10 +2,11 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { query, one } from "./db";
+import { loadPrompt } from "./prompts";
 
 const anthropic = new Anthropic(); // ANTHROPIC_API_KEY or an `ant auth login` profile
 const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
-const MIN_SCORE = 0.3; // don't text people weak matches
+const MIN_SCORE = 0.3; // safety net; prompts/matchmaker.md also tells Claude to skip weak matches
 
 const MatchSchema = z.object({
   matches: z.array(
@@ -53,10 +54,7 @@ export async function findMatches(eventId: string, attendeeId: string, limit = 3
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     output_config: { effort: "low", format: zodOutputFormat(MatchSchema) },
-    system:
-      "You are a networking matchmaker at a live event. Pick the people the requester would get the most value from meeting, " +
-      "considering both sides' goals, complementary needs (e.g. hiring vs job seeking, investor vs founder) and shared interests. " +
-      "Only use attendee_id values from the list. Write reasons and icebreakers short enough for a text message.",
+    system: loadPrompt("matchmaker.md"),
     messages: [
       {
         role: "user",

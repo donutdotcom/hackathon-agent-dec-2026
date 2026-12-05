@@ -8,7 +8,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "db:create": "createdb event_boost || true",
-    "db:migrate": "node --env-file=.env scripts/migrate.mjs"
+    "db:migrate": "node --env-file=.env scripts/migrate.mjs",
+    "keiki:bundle": "node scripts/keiki-bundle.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",

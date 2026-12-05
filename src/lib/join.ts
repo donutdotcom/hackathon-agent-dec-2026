@@ -1,4 +1,5 @@
 import QRCode from "qrcode";
+import { loadPrompt } from "./prompts";
 
 // Attendees join by texting the Keiki agent. On Keiki's shared iMessage number, the
 // "(K-XXXXXX)" agent code in the message routes it to our agent; with a dedicated line
@@ -6,7 +7,7 @@ import QRCode from "qrcode";
 export function joinMessage(eventName: string, eventCode: string) {
   const agentCode = process.env.KEIKI_AGENT_CODE;
   const routing = agentCode ? ` (K-${agentCode})` : "";
-  return `Hi! I'm at ${eventName} and want to meet the right people. Event code ${eventCode}${routing}`;
+  return loadPrompt("join-message.txt", { event_name: eventName, event_code: eventCode }) + routing;
 }
 
 export function agentPhone() {
