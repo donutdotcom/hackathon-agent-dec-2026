@@ -79,3 +79,46 @@ ALTER TABLE events ADD COLUMN IF NOT EXISTS post_event_cta varchar(500);
 -- The attendee's answer to that CTA, if it was a question.
 ALTER TABLE event_attendees ADD COLUMN IF NOT EXISTS cta_response text;
 ALTER TABLE event_attendees ADD COLUMN IF NOT EXISTS cta_responded_at timestamptz;
+
+-- ---------------------------------------------------------------------------
+-- Data retention for insights and reports. Nothing here is ever updated or deleted.
+-- ---------------------------------------------------------------------------
+
+-- Every call the Keiki agent makes to our API, with its full input: a permanent history of
+-- what the agent learned and when (profiles are overwritten, this log is not).
+CREATE TABLE IF NOT EXISTS agent_activity (
+  id           bigserial PRIMARY KEY,
+  action       text NOT NULL,          -- save_profile | find_matches | get_profile
+  identity     text NOT NULL,          -- as Keiki sent it
+  attendee_id  uuid REFERENCES attendees(id) ON DELETE SET NULL,
+  event_id     uuid REFERENCES events(id) ON DELETE SET NULL,
+  input        jsonb NOT NULL,
+  result       jsonb,                  -- small summary of what we returned
+  created_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS agent_activity_event_idx ON agent_activity(event_id, created_at);
+CREATE INDEX IF NOT EXISTS agent_activity_attendee_idx ON agent_activity(attendee_id, created_at);
+
+-- Full conversation transcripts copied from Keiki (one row per message).
+CREATE TABLE IF NOT EXISTS conversation_messages (
+  id                 bigserial PRIMARY KEY,
+  keiki_message_id   text NOT NULL UNIQUE,
+  identity           text NOT NULL,     -- the attendee's phone / email / tg id
+  attendee_id        uuid REFERENCES attendees(id) ON DELETE SET NULL,
+  direction          text NOT NULL,     -- inbound (attendee) | outbound (agent)
+  content            text NOT NULL,
+  sent_at            timestamptz NOT NULL,
+  imported_at        timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS conversation_messages_attendee_idx ON conversation_messages(attendee_id, sent_at);
+
+-- Claude-written insight reports for organizers. Each generation is kept.
+CREATE TABLE IF NOT EXISTS event_reports (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  event_id    uuid NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  metrics     jsonb NOT NULL,   -- numbers at generation time
+  insights    jsonb NOT NULL,   -- Claude's structured output
+  model       text NOT NULL,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS event_reports_event_idx ON event_reports(event_id, created_at DESC);
