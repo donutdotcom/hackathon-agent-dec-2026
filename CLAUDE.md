@@ -85,8 +85,8 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
   - A tool's source may define helper functions after `run`.
 - **Next steps:**
   1. Public URL: Tailscale funnel is on at **https://m4.tail1899b9.ts.net:8443**, proxying to :3000. The machine name is `m4`, not `users-macbook-pro`. The auto-mode classifier blocks Claude from changing the funnel.
-  2. The Keiki secrets `EVENTBOOST_BASE_URL` and `EVENTBOOST_TOOL_SECRET` are set by the user. Claude is blocked from reading `.env` secrets and from writing Keiki secrets. As of 2026-12-05 the base URL pointed at the wrong host, and tool tests returned "fetch failed".
-  3. Test the tools end to end.
+  2. The Keiki secrets `EVENTBOOST_BASE_URL` and `EVENTBOOST_TOOL_SECRET` are set by the user. Claude is blocked from reading `.env` secrets and from writing Keiki secrets. Verified working on 2026-12-05: tool tests run Keiki cloud → funnel → app → Claude. Test runs use identity `tool-builder:test`; delete that attendee afterwards.
+  3. Real phone test: scan the QR code and text the shared number.
   5. Optionally attach a dedicated line. The shared number works for now.
 
 ## Attendee join flow (QR)
