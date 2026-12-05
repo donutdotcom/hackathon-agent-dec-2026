@@ -100,7 +100,7 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
 
 - `events.post_event_cta` (optional, ≤500 chars) holds the organizer's closing question or message. It's set in the shared form (`src/components/EventForm.tsx`) on `/events/new` and `/events/[id]/edit`.
 - The agent API returns each event's `status` (upcoming/today/ended, by `current_date`), `post_event_cta` and the attendee's `cta_response`. `save_attendee_profile` stores `cta_response` in `event_attendees`, and the event page shows it.
-- Delivery: the agent sends it only when an attendee texts after the event (`prompts/agent.md`, step 6). Sending it to everyone automatically needs a dedicated Keiki line (`agents.post_conversations`) or Keiki loops. Not built yet.
+- Delivery: pushed to every attendee by a server notice when the event ends ("End event now", or `ended_at`), and delivered again via `user_texted` if they text later. Real end-of-day timing (without the button) isn't scheduled yet.
 
 ## Data retention and reports
 
