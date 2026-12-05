@@ -89,3 +89,18 @@ export async function updateEvent(eventId: string, formData: FormData) {
   );
   redirect(`/events/${eventId}`);
 }
+
+export async function generateEventReport(eventId: string) {
+  const org = await requireOrganizer();
+  const owns = await one("SELECT 1 FROM events WHERE id = $1 AND organizer_id = $2", [eventId, org.id]);
+  if (!owns) redirect("/dashboard");
+  let reportId: string;
+  try {
+    const { generateReport } = await import("@/lib/reports");
+    reportId = await generateReport(eventId);
+  } catch (e) {
+    console.error("generateEventReport failed", e);
+    redirect(`/events/${eventId}/report?error=generate`);
+  }
+  redirect(`/events/${eventId}/report?report=${reportId}`);
+}

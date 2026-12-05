@@ -34,7 +34,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
     <main>
       <p><Link href="/dashboard">← Dashboard</Link></p>
       <h1>{event.name}</h1>
-      <p><Link href={`/events/${event.id}/edit`}>Edit event</Link></p>
+      <p><Link href={`/events/${event.id}/edit`}>Edit event</Link> | <Link href={`/events/${event.id}/report`}>Report and insights</Link></p>
       <dl>
         <dt>Date</dt><dd>{event.event_date}</dd>
         <dt>Venue</dt><dd>{event.venue}</dd>

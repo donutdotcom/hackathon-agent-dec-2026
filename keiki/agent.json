@@ -54,6 +54,17 @@
         "cta_response": {
           "type": "string",
           "description": "Their answer to the organizer's post-event question (send with event_code)"
+        },
+        "said": {
+          "type": "string",
+          "description": "The attendee's latest message, word for word"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Specific things they mentioned: industries, technologies, problems, companies, ideas"
         }
       }
     },
