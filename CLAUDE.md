@@ -113,7 +113,7 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
 ## Background checks, two-way matching, post-event flow
 
 - **Two-way matching.** After `/api/keiki/matches`, `after()` runs `findWhoBenefits` (`prompts/matchmaker-reverse.md`, minimum score 0.6), which queues `matches` rows with `source='reverse'` and `delivered_at` null.
-- **The background loop.** The agent creates a Keiki loop per conversation (interval 5m, `features.loops` on) that calls the `check_updates` tool, i.e. `POST /api/keiki/updates` (`src/lib/post-event.ts` `nextUpdate`). It returns ready-to-send bubbles.
+- **`check_updates` tool** → `POST /api/keiki/updates` (`src/lib/post-event.ts` `nextUpdate`). It returns ready-to-send bubbles and is triggered by server notices (see below).
   - Phases: while live, one queued match intro per check. Once ended, the closing message (thanks + CTA, `closing_sent_at`). When the morning after is ready, the recap of people met with "swap contacts? reply 1/2/3" (`recap_sent_at`). After that, mutual swaps.
   - At most `MAX_UNANSWERED_UPDATES` = 2 background sends since the attendee's last save, find or swap.
 - **Event status.** SQL functions `event_status(event_date, ended_at)` and `morning_after_ready(event_date, morning_after_at)`; the default morning after is 09:00 the next day.
@@ -121,9 +121,13 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
 - **Contact swaps.** `swap_contacts` tool → `POST /api/keiki/swap`, stored in the `contact_swaps` table. A contact is shared only when both people asked. It accepts names, list numbers, "both" or "all".
 - **Demo mode.** `DEMO_MODE=true` makes the recap fall back to sample people (`src/lib/demo.ts`) when an attendee had no real matches. Sample people always say yes, and their contacts are fake.
 - **Templates and preview.** Message templates are in `prompts/messages/`. The preview screen is `/events/[id]/post-event`.
-- **Loops only exist if the agent created one in that conversation.** Conversations from before the loop prompt have none. As a fallback, the agent calls `check_updates` with `user_texted: true` whenever the attendee texts after the event ends. That bypasses the 2-send cap and counts as a reply.
+- **Push = Keiki server notices** (verified 2026-12-05). `src/lib/keiki.ts` calls `POST https://onkeiki.com/api/v1/developer/agents/:id/notice {text, phone}` with `KEIKI_API_KEY` (an agent-bound key in `.env`). That runs an agent turn in the existing conversation, and the notice tells the agent to call `check_updates` and send what it returns.
+  - It's used by the demo buttons and when a two-way match is queued.
+  - Keiki loops are off and the prompt no longer creates them.
+  - If the attendee texts after the event ends, the agent also calls `check_updates` with `user_texted: true`, which bypasses the cap and counts as a reply.
+- **Keiki public API:** `/openapi.json`; developer routes live under `/api/v1/developer/*`. There's no conversation read or takeover there. Those exist only in the dashboard API behind the MCP.
+- **Free plan limit on the shared line:** 5 inbound and 5 outbound messages per agent, according to llms.txt. Watch for this if texts stop arriving.
 - **Pushing a message into an existing thread works on the shared line**, verified 2026-12-05 by delivering a text to the user's phone. The sequence is MCP `conversations.post_takeover`, then `conversations.post_messages({text})`, then `conversations.delete_takeover` (all with `agentId`). Claude needs the user's explicit request to do this, because the auto-mode classifier blocks it otherwise. Our server can't do it yet: it has no Keiki API path.
-- **Not yet verified:** whether Keiki loops deliver on the shared line.
 
 ## Local test data
 
