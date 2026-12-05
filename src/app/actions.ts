@@ -46,21 +46,29 @@ export async function logout() {
   redirect("/");
 }
 
+function readEventForm(formData: FormData) {
+  const text = (key: string, max = 500) => String(formData.get(key) ?? "").trim().slice(0, max);
+  return {
+    name: text("name", 200),
+    date: text("event_date", 10),
+    venue: text("venue", 300),
+    goal: text("company_goal") || null,
+    cta: text("post_event_cta") || null,
+  };
+}
+
 export async function createEvent(formData: FormData) {
   const org = await requireOrganizer();
-  const name = String(formData.get("name") ?? "").trim();
-  const date = String(formData.get("event_date") ?? "");
-  const goal = String(formData.get("company_goal") ?? "").trim().slice(0, 500);
-  const venue = String(formData.get("venue") ?? "").trim();
-  if (!name || !date || !venue) redirect("/events/new?error=missing");
+  const f = readEventForm(formData);
+  if (!f.name || !f.date || !f.venue) redirect("/events/new?error=missing");
 
   // Retry on the (unlikely) join-code collision.
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       const ev = await one<{ id: string }>(
-        `INSERT INTO events (organizer_id, name, event_date, company_goal, venue, join_code)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-        [org.id, name, date, goal || null, venue, newJoinCode()],
+        `INSERT INTO events (organizer_id, name, event_date, company_goal, venue, post_event_cta, join_code)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
+        [org.id, f.name, f.date, f.goal, f.venue, f.cta, newJoinCode()],
       );
       redirect(`/events/${ev!.id}`);
     } catch (e) {
@@ -68,4 +76,16 @@ export async function createEvent(formData: FormData) {
     }
   }
   throw new Error("could not allocate a join code");
+}
+
+export async function updateEvent(eventId: string, formData: FormData) {
+  const org = await requireOrganizer();
+  const f = readEventForm(formData);
+  if (!f.name || !f.date || !f.venue) redirect(`/events/${eventId}/edit?error=missing`);
+  await one(
+    `UPDATE events SET name = $3, event_date = $4, company_goal = $5, venue = $6, post_event_cta = $7
+     WHERE id = $1 AND organizer_id = $2`,
+    [eventId, org.id, f.name, f.date, f.goal, f.venue, f.cta],
+  );
+  redirect(`/events/${eventId}`);
 }

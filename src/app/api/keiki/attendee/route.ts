@@ -11,6 +11,7 @@ const Body = z.object({
   interests: z.array(z.string()).optional(),
   looking_for: z.string().optional(),
   goals: z.string().optional(),
+  cta_response: z.string().max(2000).optional(),
   extra: z.record(z.string(), z.unknown()).optional(),
 });
 

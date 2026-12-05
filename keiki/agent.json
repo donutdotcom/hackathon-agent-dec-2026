@@ -22,23 +22,61 @@
     "save_attendee_profile": {
       "type": "object",
       "properties": {
-        "event_code": { "type": "string", "description": "Event code, e.g. EV-9R6DPT" },
-        "name": { "type": "string" },
-        "headline": { "type": "string", "description": "Role and company, e.g. 'Founder, Acme'" },
-        "bio": { "type": "string" },
-        "interests": { "type": "array", "items": { "type": "string" }, "description": "A few short tags" },
-        "looking_for": { "type": "string", "description": "Who they want to meet, one sentence" },
-        "goals": { "type": "string", "description": "What they want out of this event" }
+        "event_code": {
+          "type": "string",
+          "description": "Event code, e.g. EV-9R6DPT"
+        },
+        "name": {
+          "type": "string"
+        },
+        "headline": {
+          "type": "string",
+          "description": "Role and company, e.g. 'Founder, Acme'"
+        },
+        "bio": {
+          "type": "string"
+        },
+        "interests": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "A few short tags"
+        },
+        "looking_for": {
+          "type": "string",
+          "description": "Who they want to meet, one sentence"
+        },
+        "goals": {
+          "type": "string",
+          "description": "What they want out of this event"
+        },
+        "cta_response": {
+          "type": "string",
+          "description": "Their answer to the organizer's post-event question (send with event_code)"
+        }
       }
     },
     "find_matches": {
       "type": "object",
       "properties": {
-        "event_code": { "type": "string", "description": "Event code, e.g. EV-9R6DPT" },
-        "limit": { "type": "integer", "minimum": 1, "maximum": 5 }
+        "event_code": {
+          "type": "string",
+          "description": "Event code, e.g. EV-9R6DPT"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        }
       },
-      "required": ["event_code"]
+      "required": [
+        "event_code"
+      ]
     },
-    "get_my_profile": { "type": "object", "properties": {} }
+    "get_my_profile": {
+      "type": "object",
+      "properties": {}
+    }
   }
 }

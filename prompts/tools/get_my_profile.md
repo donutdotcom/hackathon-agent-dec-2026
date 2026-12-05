@@ -1,1 +1,1 @@
-Look up what we already know about the person you're texting: their profile and the events they've joined (with codes). Use it when they message without an event code, or to recall a returning attendee.
+Look up what we already know about the person you're texting: their profile and the events they've joined, with each event's code, status (upcoming/today/ended), the organizer's post_event_cta and any cta_response they already gave. Use it when they message without an event code, or to recall a returning attendee.

@@ -10,6 +10,7 @@ export type AttendeeInput = {
   interests?: string[];
   looking_for?: string;
   goals?: string; // goals for this event
+  cta_response?: string; // answer to the organizer's post-event question (needs event_code)
   extra?: Record<string, unknown>;
 };
 
@@ -31,7 +32,22 @@ export type EventInfo = {
   venue: string;
   company_goal: string | null;
   organizer: string;
+  status: "upcoming" | "today" | "ended";
+  post_event_cta: string | null;
+  cta_response: string | null; // this attendee's answer, if any
 };
+
+// What the agent sees about an event (with this attendee's CTA answer). Expects $1 = attendee id.
+const EVENT_FOR_ATTENDEE_SQL = `
+  SELECT e.id, e.name, e.join_code AS code, e.event_date::text AS date, e.venue, e.company_goal,
+         o.company_name AS organizer,
+         CASE WHEN e.event_date > current_date THEN 'upcoming'
+              WHEN e.event_date = current_date THEN 'today' ELSE 'ended' END AS status,
+         e.post_event_cta, ea.cta_response
+  FROM event_attendees ea
+  JOIN events e ON e.id = ea.event_id
+  JOIN organizers o ON o.id = e.organizer_id
+  WHERE ea.attendee_id = $1`;
 
 const ATTENDEE_FIELDS = "id, name, headline, bio, interests, looking_for, profile";
 
@@ -47,13 +63,7 @@ export async function findAttendeeByIdentity(raw: string) {
 
 /** Events an attendee has joined, newest first. */
 export async function eventsForAttendee(attendeeId: string) {
-  return query<EventInfo>(
-    `SELECT e.id, e.name, e.join_code AS code, e.event_date::text AS date, e.venue, e.company_goal,
-            o.company_name AS organizer
-     FROM event_attendees ea JOIN events e ON e.id = ea.event_id JOIN organizers o ON o.id = e.organizer_id
-     WHERE ea.attendee_id = $1 ORDER BY e.event_date DESC`,
-    [attendeeId],
-  );
+  return query<EventInfo>(`${EVENT_FOR_ATTENDEE_SQL} ORDER BY e.event_date DESC`, [attendeeId]);
 }
 
 /** Create or update an attendee by identity; optionally join them to an event by its code. */
@@ -98,25 +108,31 @@ export async function upsertAttendee(input: AttendeeInput) {
       ],
     );
 
-    let event: EventInfo | null = null;
+    let eventId: string | null = null;
     if (input.event_code) {
-      const ev = await c.query<EventInfo>(
-        `SELECT e.id, e.name, e.join_code AS code, e.event_date::text AS date, e.venue, e.company_goal,
-                o.company_name AS organizer
-         FROM events e JOIN organizers o ON o.id = e.organizer_id WHERE upper(e.join_code) = upper($1)`,
-        [input.event_code.trim()],
-      );
-      event = ev.rows[0] ?? null;
-      if (event) {
+      const ev = await c.query<{ id: string }>("SELECT id FROM events WHERE upper(join_code) = upper($1)", [
+        input.event_code.trim(),
+      ]);
+      eventId = ev.rows[0]?.id ?? null;
+      if (eventId) {
         await c.query(
           `INSERT INTO event_attendees (event_id, attendee_id, goals) VALUES ($1, $2, $3)
            ON CONFLICT (event_id, attendee_id) DO UPDATE SET goals = COALESCE(EXCLUDED.goals, event_attendees.goals)`,
-          [event.id, attendeeId, input.goals ?? null],
+          [eventId, attendeeId, input.goals ?? null],
         );
+        if (input.cta_response) {
+          await c.query(
+            "UPDATE event_attendees SET cta_response = $3, cta_responded_at = now() WHERE event_id = $1 AND attendee_id = $2",
+            [eventId, attendeeId, input.cta_response],
+          );
+        }
       }
     }
     await c.query("COMMIT");
     const attendee = await one<Attendee>(`SELECT ${ATTENDEE_FIELDS} FROM attendees WHERE id = $1`, [attendeeId]);
+    const event = eventId
+      ? await one<EventInfo>(`${EVENT_FOR_ATTENDEE_SQL} AND e.id = $2`, [attendeeId, eventId])
+      : null;
     return { attendee, event, eventCodeNotFound: Boolean(input.event_code && !event) };
   } catch (e) {
     await c.query("ROLLBACK");

@@ -4,8 +4,8 @@ import { requireOrganizer } from "@/lib/session";
 import { one, query } from "@/lib/db";
 import { agentPhone, joinMessage, qrDataUrl, smsUrl } from "@/lib/join";
 
-type Event = { id: string; name: string; event_date: string; venue: string; company_goal: string | null; join_code: string };
-type AttendeeRow = { id: string; name: string | null; headline: string | null; interests: string[]; looking_for: string | null; matches: number };
+type Event = { id: string; name: string; event_date: string; venue: string; company_goal: string | null; post_event_cta: string | null; join_code: string };
+type AttendeeRow = { id: string; name: string | null; headline: string | null; interests: string[]; looking_for: string | null; matches: number; cta_response: string | null };
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -14,12 +14,12 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   const event = await one<Event>(
-    "SELECT id, name, event_date::text, venue, company_goal, join_code FROM events WHERE id = $1 AND organizer_id = $2",
+    "SELECT id, name, event_date::text, venue, company_goal, post_event_cta, join_code FROM events WHERE id = $1 AND organizer_id = $2",
     [id, org.id],
   );
   if (!event) notFound();
   const attendees = await query<AttendeeRow>(
-    `SELECT a.id, a.name, a.headline, a.interests, a.looking_for,
+    `SELECT a.id, a.name, a.headline, a.interests, a.looking_for, ea.cta_response,
             (SELECT count(*)::int FROM matches m WHERE m.event_id = $1 AND m.attendee_id = a.id) AS matches
      FROM event_attendees ea JOIN attendees a ON a.id = ea.attendee_id
      WHERE ea.event_id = $1 ORDER BY ea.joined_at`,
@@ -34,10 +34,12 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
     <main>
       <p><Link href="/dashboard">← Dashboard</Link></p>
       <h1>{event.name}</h1>
+      <p><Link href={`/events/${event.id}/edit`}>Edit event</Link></p>
       <dl>
         <dt>Date</dt><dd>{event.event_date}</dd>
         <dt>Venue</dt><dd>{event.venue}</dd>
         <dt>Company goal</dt><dd>{event.company_goal ?? "—"}</dd>
+        <dt>After the event</dt><dd>{event.post_event_cta ?? "— (attendees get a simple thank-you)"}</dd>
         <dt>Join code</dt><dd><code>{event.join_code}</code></dd>
       </dl>
       <h2>Let attendees join</h2>
@@ -70,6 +72,12 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         <li>As they answer, their profile is saved and they show up in the Attendees list below.</li>
         <li>Once the agent knows enough, it texts them up to 3 people at this event worth meeting, each with a reason and an opening line. The Matches column counts these.</li>
         <li>Matches get better as more people join, so attendees can ask the agent again later in the event.</li>
+        <li>
+          After the event (the day after the event date), when an attendee texts the agent, it delivers your
+          after-the-event message{event.post_event_cta ? "" : " (a thank-you, since you haven't set one)"}. If it&apos;s a question, their answer appears
+          in the &quot;After-event reply&quot; column below. For now this only happens when the attendee texts first.
+          Sending it to everyone automatically needs a dedicated Keiki phone line.
+        </li>
       </ol>
       <p>
         Notes: phone numbers are never shared between attendees; introductions use names only. The number is an iMessage line, so iPhone works best. Attendees without a camera can text the message above to {phone ?? "the agent number"}.
@@ -81,7 +89,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
       ) : (
         <table>
           <thead>
-            <tr><th>Name</th><th>Headline</th><th>Interests</th><th>Looking for</th><th>Matches</th></tr>
+            <tr><th>Name</th><th>Headline</th><th>Interests</th><th>Looking for</th><th>Matches</th><th>After-event reply</th></tr>
           </thead>
           <tbody>
             {attendees.map((a) => (
@@ -91,6 +99,7 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
                 <td>{a.interests.join(", ")}</td>
                 <td>{a.looking_for ?? ""}</td>
                 <td>{a.matches}</td>
+                <td>{a.cta_response ?? ""}</td>
               </tr>
             ))}
           </tbody>

@@ -72,3 +72,10 @@ CREATE INDEX IF NOT EXISTS matches_event_attendee_idx ON matches(event_id, atten
 -- Event codes moved from K-XXXXXX to EV-XXXXXX so they can't be confused with Keiki's
 -- own K-XXXXXX agent routing codes on the shared line.
 UPDATE events SET join_code = 'EV-' || substr(join_code, 3) WHERE join_code LIKE 'K-%';
+
+-- Post-event call to action: what the organizer wants to ask or tell attendees once the event is over
+-- (e.g. a feedback question, a demo link, or just a thank-you). Optional.
+ALTER TABLE events ADD COLUMN IF NOT EXISTS post_event_cta varchar(500);
+-- The attendee's answer to that CTA, if it was a question.
+ALTER TABLE event_attendees ADD COLUMN IF NOT EXISTS cta_response text;
+ALTER TABLE event_attendees ADD COLUMN IF NOT EXISTS cta_responded_at timestamptz;
