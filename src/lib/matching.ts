@@ -116,12 +116,12 @@ const REVERSE_MIN_SCORE = 0.6; // these are texted unprompted, so the bar is hig
  * Someone new joined (or completed their profile): find attendees already at the event who would want to
  * meet them, and queue those matches for delivery (matches.source = 'reverse', delivered_at = null).
  */
-export async function findWhoBenefits(eventId: string, newcomerId: string) {
+export async function findWhoBenefits(eventId: string, newcomerId: string): Promise<string[]> {
   const event = await eventInfo(eventId);
-  if (!event) return 0;
+  if (!event) return [];
   const people = await eventPeople(eventId);
   const newcomer = people.find((p) => p.id === newcomerId);
-  if (!newcomer?.name || !newcomer.looking_for) return 0; // profile not ready yet
+  if (!newcomer?.name || !newcomer.looking_for) return []; // profile not ready yet
   const existing = new Set(
     (
       await query<{ attendee_id: string }>(
@@ -131,7 +131,7 @@ export async function findWhoBenefits(eventId: string, newcomerId: string) {
     ).map((r) => r.attendee_id),
   );
   const candidates = people.filter((p) => p.id !== newcomerId && !existing.has(p.id) && p.name);
-  if (candidates.length === 0) return 0;
+  if (candidates.length === 0) return [];
 
   const response = await anthropic.beta.messages.parse({
     model: MODEL,
@@ -142,7 +142,7 @@ export async function findWhoBenefits(eventId: string, newcomerId: string) {
     system: loadPrompt("matchmaker-reverse.md"),
     messages: [{ role: "user", content: JSON.stringify({ event, newcomer, attendees: candidates }) }],
   });
-  if (response.stop_reason === "refusal" || !response.parsed_output) return 0;
+  if (response.stop_reason === "refusal" || !response.parsed_output) return [];
 
   const byId = new Map(candidates.map((p) => [p.id, p]));
   const picks = response.parsed_output.matches.filter((m) => byId.has(m.attendee_id) && m.score >= REVERSE_MIN_SCORE);
@@ -153,5 +153,5 @@ export async function findWhoBenefits(eventId: string, newcomerId: string) {
       [eventId, m.attendee_id, newcomerId, m.score, m.reason, m.icebreaker],
     );
   }
-  return picks.length;
+  return picks.map((m) => m.attendee_id); // attendees who now have a new match waiting
 }

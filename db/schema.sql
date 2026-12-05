@@ -129,3 +129,39 @@ ALTER TABLE matches ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'reque
 -- When the agent told the attendee about this match (null = not delivered yet).
 ALTER TABLE matches ADD COLUMN IF NOT EXISTS delivered_at timestamptz;
 UPDATE matches SET delivered_at = created_at WHERE source = 'requested' AND delivered_at IS NULL;
+
+-- ---------------------------------------------------------------------------
+-- Post-event flow (with demo controls)
+-- ---------------------------------------------------------------------------
+-- ended_at: set by "End event now" (demo) — otherwise the event ends when its date passes.
+ALTER TABLE events ADD COLUMN IF NOT EXISTS ended_at timestamptz;
+-- morning_after_at: set by "Start the morning after now" (demo) — otherwise 09:00 the day after the event.
+ALTER TABLE events ADD COLUMN IF NOT EXISTS morning_after_at timestamptz;
+
+-- Per attendee: when the closing message (thanks + CTA) and the morning-after recap went out.
+ALTER TABLE event_attendees ADD COLUMN IF NOT EXISTS closing_sent_at timestamptz;
+ALTER TABLE event_attendees ADD COLUMN IF NOT EXISTS recap_sent_at timestamptz;
+
+-- "Want to swap contacts?" — a contact is shared only when both people said yes.
+CREATE TABLE IF NOT EXISTS contact_swaps (
+  event_id      uuid NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  requester_id  uuid NOT NULL REFERENCES attendees(id) ON DELETE CASCADE,
+  target_id     uuid NOT NULL REFERENCES attendees(id) ON DELETE CASCADE,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  notified_at   timestamptz,          -- when the requester was told the swap is mutual
+  PRIMARY KEY (event_id, requester_id, target_id)
+);
+
+-- One definition of an event's phase, used everywhere.
+CREATE OR REPLACE FUNCTION event_status(p_event_date date, p_ended_at timestamptz) RETURNS text
+LANGUAGE sql STABLE AS $$
+  SELECT CASE
+    WHEN p_ended_at IS NOT NULL OR p_event_date < current_date THEN 'ended'
+    WHEN p_event_date = current_date THEN 'today'
+    ELSE 'upcoming' END
+$$;
+
+CREATE OR REPLACE FUNCTION morning_after_ready(p_event_date date, p_morning_after_at timestamptz) RETURNS boolean
+LANGUAGE sql STABLE AS $$
+  SELECT COALESCE(p_morning_after_at, (p_event_date + 1) + time '09:00') <= now()
+$$;

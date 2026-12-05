@@ -11,6 +11,9 @@ Lines between `<!--` and `-->` are notes for humans. They're stripped before the
 | `tools/*.md` | When and why the agent uses each tool | Keiki agent | Sync to Keiki |
 | `matchmaker.md` | How Claude picks the best people to meet and writes the intros | Claude API, from our server | Instantly: it's read on every match |
 | `join-message.txt` | The text pre-filled when someone scans the event QR code | Event page | Instantly: refresh the page |
+| `matchmaker-reverse.md` | Who already at the event should hear about a newcomer (two-way matching) | Claude API, from our server | Instantly |
+| `event-report.md` | The organizer's post-event insight report | Claude API, from our server | Instantly |
+| `messages/*.txt` | Texts sent word for word in the background: match updates, closing thank-you and CTA, morning-after recap, contact swaps | Our server; the agent sends them as-is | Instantly |
 
 Agent settings (model, reasoning effort, history length, features) are in `keiki/agent.json`.
 

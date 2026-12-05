@@ -29,14 +29,13 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const events = await query<EventRow>(
     `SELECT e.id, e.name, e.venue, e.company_goal,
             to_char(e.event_date, 'Dy FMDD Mon') AS date_label,
-            CASE WHEN e.event_date = current_date THEN 'today'
-                 WHEN e.event_date < current_date THEN 'ended' ELSE 'upcoming' END AS status,
+            event_status(e.event_date, e.ended_at) AS status,
             (SELECT count(*)::int FROM event_attendees ea WHERE ea.event_id = e.id) AS attendees,
             (SELECT count(*)::int FROM matches m WHERE m.event_id = e.id) AS intros
      FROM events e
-     WHERE e.organizer_id = $1 AND ${past ? "e.event_date < current_date" : "e.event_date >= current_date"}
+     WHERE e.organizer_id = $1 AND (event_status(e.event_date, e.ended_at) = 'ended') = $2
      ORDER BY e.event_date ${past ? "DESC" : "ASC"}, e.created_at`,
-    [org.id],
+    [org.id, past],
   );
 
   return (

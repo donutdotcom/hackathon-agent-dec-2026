@@ -41,8 +41,7 @@ export type EventInfo = {
 const EVENT_FOR_ATTENDEE_SQL = `
   SELECT e.id, e.name, e.join_code AS code, e.event_date::text AS date, e.venue, e.company_goal,
          o.company_name AS organizer,
-         CASE WHEN e.event_date > current_date THEN 'upcoming'
-              WHEN e.event_date = current_date THEN 'today' ELSE 'ended' END AS status,
+         event_status(e.event_date, e.ended_at) AS status,
          e.post_event_cta, ea.cta_response
   FROM event_attendees ea
   JOIN events e ON e.id = ea.event_id

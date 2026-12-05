@@ -1,0 +1,1 @@
+After the morning-after recap, record who this person wants to swap contacts with, using the names from the numbered list (or "both"/"all"). Returns messages to send exactly as written: the other person's contact if they also agreed, or a note that you've asked them.

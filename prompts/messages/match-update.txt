@@ -1,0 +1,3 @@
+Someone just joined {event_name} who you should meet: {name}, {headline}.
+
+{reason} Try: "{icebreaker}"

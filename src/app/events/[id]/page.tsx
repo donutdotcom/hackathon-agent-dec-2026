@@ -3,20 +3,35 @@ import { notFound } from "next/navigation";
 import { requireOrganizer } from "@/lib/session";
 import { one, query } from "@/lib/db";
 import { agentPhone, joinMessage, qrDataUrl, smsUrl } from "@/lib/join";
+import { endEventNow, resetPostEventDemo, startMorningAfterNow } from "../../actions";
 
-type Event = { id: string; name: string; event_date: string; date_label: string; status: "upcoming" | "today" | "ended"; venue: string; company_goal: string | null; post_event_cta: string | null; join_code: string };
+type Event = { id: string; name: string; event_date: string; date_label: string; status: "upcoming" | "today" | "ended"; morning_ready: boolean; venue: string; company_goal: string | null; post_event_cta: string | null; join_code: string };
 type AttendeeRow = { id: string; name: string | null; headline: string | null; interests: string[]; looking_for: string | null; matches: number; cta_response: string | null };
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
-export default async function EventPage({ params }: { params: Promise<{ id: string }> }) {
+const DEMO_NOTICES: Record<string, string> = {
+  ended: "Event ended. The agent is texting each attendee the thank-you and your after-event question now.",
+  morning: "It's now \"the morning after\". The agent is texting each attendee the recap of who they met and the contact-swap offer now.",
+  reset: "Demo reset: the event is live again and the post-event messages can be sent again.",
+};
+
+export default async function EventPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ demo?: string; pushed?: string }>;
+}) {
   const org = await requireOrganizer();
   const { id } = await params;
+  const { demo, pushed } = await searchParams;
   if (!UUID.test(id)) notFound();
   const event = await one<Event>(
-    `SELECT id, name, event_date::text, venue,
+    `SELECT id, name, event_date::text, venue, company_goal, post_event_cta, join_code,
             to_char(event_date, 'Dy FMDD Mon YYYY') AS date_label,
-            CASE WHEN event_date = current_date THEN 'today' WHEN event_date < current_date THEN 'ended' ELSE 'upcoming' END AS status, company_goal, post_event_cta, join_code FROM events WHERE id = $1 AND organizer_id = $2`,
+            event_status(event_date, ended_at) AS status, morning_after_ready(event_date, morning_after_at) AS morning_ready
+     FROM events WHERE id = $1 AND organizer_id = $2`,
     [id, org.id],
   );
   if (!event) notFound();
@@ -52,7 +67,29 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         </div>
         <div className="row">
           <Link href={`/events/${event.id}/edit`} className="btn">Edit event</Link>
+          <Link href={`/events/${event.id}/post-event`} className="btn">Preview after-event texts</Link>
           <Link href={`/events/${event.id}/report`} className="btn btn-primary">Report and insights</Link>
+        </div>
+      </div>
+
+      {demo && DEMO_NOTICES[demo] && (
+        <p role="status" className="note" style={{ marginBottom: 24 }}>
+          {DEMO_NOTICES[demo]}
+          {pushed && ` (Pushed to ${pushed} attendees' conversations. Test attendees without a real conversation are skipped.)`}
+        </p>
+      )}
+
+      <div className="card card-tight demo-controls">
+        <div>
+          <strong>Demo controls</strong>
+          <div className="faint">
+            Status: {event.status === "ended" ? (event.morning_ready ? "ended (morning after)" : "ended") : event.status === "today" ? "live" : event.status}
+          </div>
+        </div>
+        <div className="row">
+          <form action={endEventNow.bind(null, event.id)}><button type="submit" className="btn btn-sm">End event now</button></form>
+          <form action={startMorningAfterNow.bind(null, event.id)}><button type="submit" className="btn btn-sm">Start the morning after now</button></form>
+          <form action={resetPostEventDemo.bind(null, event.id)}><button type="submit" className="btn btn-sm">Reset demo (event live again)</button></form>
         </div>
       </div>
 

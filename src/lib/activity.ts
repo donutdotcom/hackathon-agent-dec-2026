@@ -2,7 +2,7 @@ import { query } from "./db";
 
 /** Append-only log of everything the Keiki agent sends us. Never throws: logging must not break the agent. */
 export async function logActivity(entry: {
-  action: "save_profile" | "find_matches" | "get_profile" | "check_new_matches";
+  action: "save_profile" | "find_matches" | "get_profile" | "check_updates" | "swap_contacts";
   identity: string;
   attendeeId?: string | null;
   eventId?: string | null;

@@ -1,0 +1,5 @@
+Morning! Yesterday at {event_name} you met:
+
+{people_list}
+
+Want to swap contacts? Reply {reply_options}, or just tell me.
