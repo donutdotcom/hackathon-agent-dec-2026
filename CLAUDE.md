@@ -110,9 +110,23 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
   - To sync, Claude runs `agents.get_conversations` and `get_conversations_by_phone` through the MCP, writes the result to a scratch JSON, and curls it to the endpoint with the secret from `.env`.
 - `event_reports` keeps every report generated. `/events/[id]/report` shows live metrics (`src/lib/reports.ts`), top interests (profile tags plus topics heard), who people came to meet, CTA answers, and Claude insights (`prompts/event-report.md`, Opus 5.5, effort medium, about 30 seconds).
 
+## Background checks, two-way matching, post-event flow
+
+- **Two-way matching.** After `/api/keiki/matches`, `after()` runs `findWhoBenefits` (`prompts/matchmaker-reverse.md`, minimum score 0.6), which queues `matches` rows with `source='reverse'` and `delivered_at` null.
+- **The background loop.** The agent creates a Keiki loop per conversation (interval 5m, `features.loops` on) that calls the `check_updates` tool, i.e. `POST /api/keiki/updates` (`src/lib/post-event.ts` `nextUpdate`). It returns ready-to-send bubbles.
+  - Phases: while live, one queued match intro per check. Once ended, the closing message (thanks + CTA, `closing_sent_at`). When the morning after is ready, the recap of people met with "swap contacts? reply 1/2/3" (`recap_sent_at`). After that, mutual swaps.
+  - At most `MAX_UNANSWERED_UPDATES` = 2 background sends since the attendee's last save, find or swap.
+- **Event status.** SQL functions `event_status(event_date, ended_at)` and `morning_after_ready(event_date, morning_after_at)`; the default morning after is 09:00 the next day.
+- **Demo buttons** on the event page: End event now (`ended_at`), Start the morning after now (`morning_after_at`), Reset demo (clears those and the sent flags, keeps data).
+- **Contact swaps.** `swap_contacts` tool → `POST /api/keiki/swap`, stored in the `contact_swaps` table. A contact is shared only when both people asked. It accepts names, list numbers, "both" or "all".
+- **Demo mode.** `DEMO_MODE=true` makes the recap fall back to sample people (`src/lib/demo.ts`) when an attendee had no real matches. Sample people always say yes, and their contacts are fake.
+- **Templates and preview.** Message templates are in `prompts/messages/`. The preview screen is `/events/[id]/post-event`.
+- **Not yet verified on a real phone:** whether Keiki loop messages are delivered on the shared line.
+
 ## Local test data
 
 - Organizer `demo-eo@example.test` (Demo Events Co).
 - Event "AI Builders Night", code `EV-9R6DPT`. Its date is moved to 2026-12-01 so it counts as ended, and its CTA is "What was the best conversation you had tonight?".
 - Attendees: Ana (+15550000001, climate founder), Ben (+15550000002, climate VC) and Cara (cara@example.test, pastry chef).
+- Event "Matching Test Night" (`EV-MTEST1`): Lia (+15550000021, edtech founder) and Marco (+15550000022, growth marketer). Used for two-way matching and post-event tests; their swap is mutual.
 - The user's real test: Fabiano (+16046794078) in event Test1 (`EV-4VWSMD`). The transcript is imported.

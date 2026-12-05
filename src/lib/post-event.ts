@@ -18,14 +18,16 @@ type Person = { id: string; name: string; headline: string; contact_name: string
 /** People this attendee was introduced to at the event (either direction). Falls back to samples in demo mode. */
 export async function peopleMet(eventId: string, attendeeId: string): Promise<Person[]> {
   const real = await query<Person>(
-    `SELECT DISTINCT ON (other.id) other.id, COALESCE(other.name, 'Someone') AS name, COALESCE(other.headline, '') AS headline,
-            COALESCE(other.name, '') AS contact_name, COALESCE(i.value, '') AS contact, false AS mock
-     FROM matches m
-     JOIN attendees other ON other.id = CASE WHEN m.attendee_id = $2 THEN m.matched_attendee_id ELSE m.attendee_id END
-     LEFT JOIN attendee_identities i ON i.attendee_id = other.id
-     WHERE m.event_id = $1 AND (m.attendee_id = $2 OR m.matched_attendee_id = $2) AND m.delivered_at IS NOT NULL
-     ORDER BY other.id, i.created_at
-     LIMIT 3`,
+    `SELECT id, name, headline, contact_name, contact, mock FROM (
+       SELECT DISTINCT ON (other.id) other.id, COALESCE(other.name, 'Someone') AS name, COALESCE(other.headline, '') AS headline,
+              COALESCE(other.name, '') AS contact_name, COALESCE(i.value, '') AS contact, false AS mock, m.score
+       FROM matches m
+       JOIN attendees other ON other.id = CASE WHEN m.attendee_id = $2 THEN m.matched_attendee_id ELSE m.attendee_id END
+       LEFT JOIN attendee_identities i ON i.attendee_id = other.id
+       WHERE m.event_id = $1 AND (m.attendee_id = $2 OR m.matched_attendee_id = $2)
+         AND m.delivered_at IS NOT NULL AND m.score >= 0.3
+       ORDER BY other.id, m.score DESC, i.created_at
+     ) best ORDER BY score DESC LIMIT 3`,
     [eventId, attendeeId],
   );
   if (real.length > 0 || !DEMO_MODE) return real;
