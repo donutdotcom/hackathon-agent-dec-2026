@@ -1,0 +1,28 @@
+import { z } from "zod";
+import { one } from "@/lib/db";
+import { findAttendeeByIdentity } from "@/lib/attendees";
+import { findMatches } from "@/lib/matching";
+import { keikiAuthorized, unauthorized } from "@/lib/keiki-auth";
+
+const Body = z.object({ identity: z.string(), event_code: z.string(), limit: z.number().int().min(1).max(10).optional() });
+
+// POST /api/keiki/matches — Claude picks the best people in the room for this attendee.
+export async function POST(req: Request) {
+  if (!keikiAuthorized(req)) return unauthorized();
+  const parsed = Body.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return Response.json({ error: parsed.error.flatten() }, { status: 400 });
+
+  const attendee = await findAttendeeByIdentity(parsed.data.identity);
+  if (!attendee) return Response.json({ error: "attendee_not_found" }, { status: 404 });
+  const event = await one<{ id: string }>("SELECT id FROM events WHERE upper(join_code) = upper($1)", [
+    parsed.data.event_code.trim(),
+  ]);
+  if (!event) return Response.json({ error: "event_not_found" }, { status: 404 });
+
+  try {
+    const matches = await findMatches(event.id, attendee.id, parsed.data.limit);
+    return Response.json({ matches });
+  } catch (e) {
+    return Response.json({ error: (e as Error).message }, { status: 422 });
+  }
+}
