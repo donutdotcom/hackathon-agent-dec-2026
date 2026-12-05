@@ -97,8 +97,8 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
   - `ctx.channel`, `ctx.files`, `ctx.attachments`.
   - A tool's source may define helper functions after `run`.
 - **Next steps:**
-  1. Public URL: Tailscale funnel is on at **https://m4.tail1899b9.ts.net:8443**, proxying to :3000. The machine name is `m4`, not `users-macbook-pro`. The auto-mode classifier blocks Claude from changing the funnel.
-  2. The Keiki secrets `EVENTBOOST_BASE_URL` and `EVENTBOOST_TOOL_SECRET` are set by the user. Claude is blocked from reading `.env` secrets and from writing Keiki secrets. Verified working on 2026-12-05: tool tests run Keiki cloud → funnel → app → Claude. Test runs use identity `tool-builder:test`; delete that attendee afterwards.
+  1. **The live agent talks to production.** Since 2026-12-05, Keiki's `EVENTBOOST_BASE_URL` is `https://event-boost.vercel.app` (it used to be the Tailscale funnel at https://m4.tail1899b9.ts.net:8443, which still proxies to local :3000 for dev). Local data stays local; real attendees land in the production DB. The auto-mode classifier blocks Claude from changing the funnel.
+  2. The Keiki secrets `EVENTBOOST_BASE_URL` and `EVENTBOOST_TOOL_SECRET` are set by the user. Claude is blocked from reading `.env` secrets and from writing Keiki secrets. Verified 2026-12-05: a `get_my_profile` tool test runs Keiki cloud → Vercel → 200. Test runs use identity `tool-builder:test`.
   3. Real phone test: scan the QR code and text the shared number.
   5. Optionally attach a dedicated line. The shared number works for now.
 
@@ -119,7 +119,7 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
 - `agent_activity` is append-only. Every `/api/keiki/*` call is logged with its full input (`src/lib/activity.ts`), including `said` (the attendee's verbatim words) and `topics` the agent sends with each save.
 - `conversation_messages` holds full transcripts, imported idempotently with `POST /api/keiki/transcripts` (`{identity, messages:[{id, direction, content, createdAt}]}`).
   - Our server can't pull from Keiki yet. The public API (`/openapi.json`) only exposes developer-messaging conversations, not agent threads.
-  - To sync, Claude runs `agents.get_conversations` and `get_conversations_by_phone` through the MCP, writes the result to a scratch JSON, and curls it to the endpoint with the secret from `.env`.
+  - To sync, Claude runs `agents.get_conversations` and `get_conversations_by_phone` through the MCP, writes the result to a scratch JSON, and curls it to the endpoint with the secret from `.env`. Production transcripts go to `https://event-boost.vercel.app/api/keiki/transcripts`.
 - `event_reports` keeps every report generated. `/events/[id]/report` shows live metrics (`src/lib/reports.ts`), top interests (profile tags plus topics heard), who people came to meet, CTA answers, and Claude insights (`prompts/event-report.md`, Opus 5.5, effort medium, about 30 seconds).
 
 ## Background checks, two-way matching, post-event flow
