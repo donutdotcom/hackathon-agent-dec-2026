@@ -5,6 +5,7 @@ import { query, one } from "./db";
 
 const anthropic = new Anthropic(); // ANTHROPIC_API_KEY or an `ant auth login` profile
 const MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-5";
+const MIN_SCORE = 0.3; // don't text people weak matches
 
 const MatchSchema = z.object({
   matches: z.array(
@@ -75,7 +76,7 @@ export async function findMatches(eventId: string, attendeeId: string, limit = 3
 
   const byId = new Map(others.map((p) => [p.id, p]));
   const picks = response.parsed_output.matches
-    .filter((m) => byId.has(m.attendee_id))
+    .filter((m) => byId.has(m.attendee_id) && m.score >= MIN_SCORE)
     .sort((a, b) => b.score - a.score)
     .slice(0, limit);
 
