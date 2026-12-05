@@ -84,8 +84,8 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
   - `ctx.channel`, `ctx.files`, `ctx.attachments`.
   - A tool's source may define helper functions after `run`.
 - **Next steps:**
-  1. Get a public URL. Plan: the user runs `tailscale funnel --bg --https=8443 3000`; the auto-mode classifier blocks Claude from opening a funnel.
-  2. The user sets the Keiki secrets `EVENTBOOST_BASE_URL` and `EVENTBOOST_TOOL_SECRET`. Claude is blocked from reading the secret out of `.env`.
+  1. Public URL: Tailscale funnel is on at **https://m4.tail1899b9.ts.net:8443**, proxying to :3000. The machine name is `m4`, not `users-macbook-pro`. The auto-mode classifier blocks Claude from changing the funnel.
+  2. The Keiki secrets `EVENTBOOST_BASE_URL` and `EVENTBOOST_TOOL_SECRET` are set by the user. Claude is blocked from reading `.env` secrets and from writing Keiki secrets. As of 2026-12-05 the base URL pointed at the wrong host, and tool tests returned "fetch failed".
   3. Test the tools end to end.
   5. Optionally attach a dedicated line. The shared number works for now.
 
@@ -95,8 +95,14 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
 - The pre-filled body comes from `src/lib/join.ts`: `Hi! I'm at <event> and want to meet the right people. Event code EV-XXXXXX (K-EYGVDN)`.
 - Env: `KEIKI_AGENT_PHONE`, `KEIKI_AGENT_CODE`. Clear the code once we have a dedicated line.
 
+## Post-event CTA
+
+- `events.post_event_cta` (optional, ≤500 chars) holds the organizer's closing question or message. It's set in the shared form (`src/components/EventForm.tsx`) on `/events/new` and `/events/[id]/edit`.
+- The agent API returns each event's `status` (upcoming/today/ended, by `current_date`), `post_event_cta` and the attendee's `cta_response`. `save_attendee_profile` stores `cta_response` in `event_attendees`, and the event page shows it.
+- Delivery: the agent sends it only when an attendee texts after the event (`prompts/agent.md`, step 6). Sending it to everyone automatically needs a dedicated Keiki line (`agents.post_conversations`) or Keiki loops. Not built yet.
+
 ## Local test data
 
 - Organizer `demo-eo@example.test` (Demo Events Co).
-- Event "AI Builders Night", code `EV-9R6DPT`.
+- Event "AI Builders Night", code `EV-9R6DPT`. Its date is moved to 2026-12-01 so it counts as ended, and its CTA is "What was the best conversation you had tonight?".
 - Attendees: Ana (+15550000001, climate founder), Ben (+15550000002, climate VC) and Cara (cara@example.test, pastry chef).
