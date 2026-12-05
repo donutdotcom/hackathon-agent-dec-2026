@@ -1,0 +1,3 @@
+Thanks for coming to {event_name}, {first_name}! Hope you met some great people.
+
+{cta}

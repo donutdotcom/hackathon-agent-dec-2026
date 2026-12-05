@@ -1,0 +1,1 @@
+Thanks for coming to {event_name}, {first_name}! Hope you met some great people. Have a great rest of your day.

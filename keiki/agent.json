@@ -15,7 +15,8 @@
       "subagents": false,
       "media": true,
       "guards": true,
-      "steering": true
+      "steering": true,
+      "loops": true
     }
   },
   "tools": {
@@ -65,6 +66,32 @@
             "type": "string"
           },
           "description": "Specific things they mentioned: industries, technologies, problems, companies, ideas"
+        },
+        "offers": {
+          "type": "string",
+          "description": "What they can offer others: advice, intros, jobs, investment, a product"
+        },
+        "intents": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Short tags: hiring, raising, selling, buying, job hunting, partnering"
+        },
+        "based_in": {
+          "type": "string",
+          "description": "City or country they're based in"
+        },
+        "markets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Markets or countries that matter to them"
+        },
+        "challenge": {
+          "type": "string",
+          "description": "Their biggest challenge right now"
         }
       }
     },
@@ -88,6 +115,38 @@
     "get_my_profile": {
       "type": "object",
       "properties": {}
+    },
+    "check_updates": {
+      "type": "object",
+      "properties": {
+        "event_code": {
+          "type": "string",
+          "description": "Event code, e.g. EV-9R6DPT"
+        }
+      },
+      "required": [
+        "event_code"
+      ]
+    },
+    "swap_contacts": {
+      "type": "object",
+      "properties": {
+        "event_code": {
+          "type": "string",
+          "description": "Event code, e.g. EV-9R6DPT"
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "First names from the recap list, or \"both\" / \"all\""
+        }
+      },
+      "required": [
+        "event_code",
+        "people"
+      ]
     }
   }
 }

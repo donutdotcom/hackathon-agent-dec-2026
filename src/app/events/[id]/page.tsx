@@ -3,18 +3,34 @@ import { notFound } from "next/navigation";
 import { requireOrganizer } from "@/lib/session";
 import { one, query } from "@/lib/db";
 import { agentPhone, joinMessage, qrDataUrl, smsUrl } from "@/lib/join";
+import { endEventNow, resetPostEventDemo, startMorningAfterNow } from "../../actions";
 
-type Event = { id: string; name: string; event_date: string; venue: string; company_goal: string | null; post_event_cta: string | null; join_code: string };
+type Event = { id: string; name: string; event_date: string; venue: string; company_goal: string | null; post_event_cta: string | null; join_code: string; status: string; morning_ready: boolean };
 type AttendeeRow = { id: string; name: string | null; headline: string | null; interests: string[]; looking_for: string | null; matches: number; cta_response: string | null };
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
-export default async function EventPage({ params }: { params: Promise<{ id: string }> }) {
+const DEMO_NOTICES: Record<string, string> = {
+  ended: "Event ended. Within a few minutes, each attendee's background check sends the thank-you and your after-event question.",
+  morning: "It's now \"the morning after\". Attendees get the recap of who they met and the contact-swap offer on their next background check.",
+  reset: "Demo reset: the event is live again and the post-event messages can be sent again.",
+};
+
+export default async function EventPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ demo?: string }>;
+}) {
   const org = await requireOrganizer();
   const { id } = await params;
+  const { demo } = await searchParams;
   if (!UUID.test(id)) notFound();
   const event = await one<Event>(
-    "SELECT id, name, event_date::text, venue, company_goal, post_event_cta, join_code FROM events WHERE id = $1 AND organizer_id = $2",
+    `SELECT id, name, event_date::text, venue, company_goal, post_event_cta, join_code,
+            event_status(event_date, ended_at) AS status, morning_after_ready(event_date, morning_after_at) AS morning_ready
+     FROM events WHERE id = $1 AND organizer_id = $2`,
     [id, org.id],
   );
   if (!event) notFound();
@@ -34,7 +50,20 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
     <main>
       <p><Link href="/dashboard">← Dashboard</Link></p>
       <h1>{event.name}</h1>
-      <p><Link href={`/events/${event.id}/edit`}>Edit event</Link> | <Link href={`/events/${event.id}/report`}>Report and insights</Link></p>
+      <p>
+        <Link href={`/events/${event.id}/edit`}>Edit event</Link> | <Link href={`/events/${event.id}/report`}>Report and insights</Link> |{" "}
+        <Link href={`/events/${event.id}/post-event`}>Preview after-event texts</Link>
+      </p>
+      {demo && DEMO_NOTICES[demo] && <p role="status">{DEMO_NOTICES[demo]}</p>}
+      <fieldset>
+        <legend>Demo controls</legend>
+        <p>
+          Status: <strong>{event.status === "ended" ? (event.morning_ready ? "ended (morning after)" : "ended") : event.status}</strong>
+        </p>
+        <form action={endEventNow.bind(null, event.id)}><button type="submit">End event now</button></form>
+        <form action={startMorningAfterNow.bind(null, event.id)}><button type="submit">Start the morning after now</button></form>
+        <form action={resetPostEventDemo.bind(null, event.id)}><button type="submit">Reset demo (event live again)</button></form>
+      </fieldset>
       <dl>
         <dt>Date</dt><dd>{event.event_date}</dd>
         <dt>Venue</dt><dd>{event.venue}</dd>

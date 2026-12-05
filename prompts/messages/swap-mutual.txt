@@ -1,0 +1,1 @@
+{name} said yes too. Their contact: {contact_name}, {contact}. They have yours.
