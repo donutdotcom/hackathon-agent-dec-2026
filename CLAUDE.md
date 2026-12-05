@@ -38,7 +38,7 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
 ## Product / data model
 
 - **EO signup:** email, company name, logo (stored as `bytea` in `organizers`, served at `/api/organizers/[id]/logo`). Plan is `free_trial` (unlimited). Login is by email only, with an HMAC-signed `eo_session` cookie (`src/lib/session.ts`). This is deliberately loose.
-- **Events:** name, `event_date`, `company_goal` (≤500 chars), venue (an address or software like Zoom), and a `join_code` like `K-9R6DPT` that ATs text to the agent.
+- **Events:** name, `event_date`, `company_goal` (≤500 chars), venue (an address or software like Zoom), and a `join_code` like `EV-9R6DPT` that ATs text to the agent. Codes used to start with `K-`, which clashes with Keiki's own routing codes, so `schema.sql` renames old ones.
 - **Attendees:** one person across events. `attendee_identities(kind, value)` maps phone (E.164) / email / telegram / other to an attendee, so more identifiers can be added later. Keiki identities are parsed in `src/lib/identity.ts` (`+1...`, `a@b.c`, `tg:123`).
 - **Membership and matches:** `event_attendees` holds membership plus per-event goals. `matches` holds Claude's suggestions (score, reason, icebreaker).
 
@@ -56,7 +56,8 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
 - Current state of the agent:
   - Runs on the `flue` cloud harness. Its model is a DeepSeek flash model.
   - The system prompt is a placeholder (`eg...`).
-  - It has no phone line, tools, webhooks or org secrets.
+  - It has no dedicated phone line, tools, webhooks or org secrets.
+  - It answers on Keiki's **shared iMessage number +17796251378** (`agents.get_shared_line`). Messages must include `(K-EYGVDN)` to route to our agent.
   - Its API gateway and A2A are off.
 - The Keiki MCP (`search` + `execute` with `keiki.*`) can do the following:
   - **Authored tools:** `async function run(input, ctx)` running in Keiki's cloud. Flow: `agents.post_tools` saves a draft → `post_tools_test` → `post_tools_enable`. `build_tool` can write one for us. This is our main hook.
@@ -76,10 +77,16 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
   2. Set the Keiki secrets `EVENTBOOST_BASE_URL` and `EVENTBOOST_TOOL_SECRET`.
   3. Install, test and enable the tools.
   4. Set the system prompt.
-  5. Attach a line.
+  5. Optionally attach a dedicated line. The shared number works for now.
+
+## Attendee join flow (QR)
+
+- The event page (`src/app/events/[id]/page.tsx`) shows a QR code (`qrcode` lib, PNG data URL) for an `sms:<KEIKI_AGENT_PHONE>?&body=...` link, plus a "What to expect" explanation for the EO.
+- The pre-filled body comes from `src/lib/join.ts`: `Hi! I'm at <event> and want to meet the right people. Event code EV-XXXXXX (K-EYGVDN)`.
+- Env: `KEIKI_AGENT_PHONE`, `KEIKI_AGENT_CODE`. Clear the code once we have a dedicated line.
 
 ## Local test data
 
 - Organizer `demo-eo@example.test` (Demo Events Co).
-- Event "AI Builders Night", code `K-9R6DPT`.
+- Event "AI Builders Night", code `EV-9R6DPT`.
 - Attendees: Ana (+15550000001, climate founder), Ben (+15550000002, climate VC) and Cara (cara@example.test, pastry chef).

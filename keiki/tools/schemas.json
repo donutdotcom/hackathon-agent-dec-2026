@@ -1,10 +1,10 @@
 {
   "save_attendee_profile": {
-    "description": "Save or update what you learned about the attendee you're texting, and join them to an event when they give you its code (looks like K-ABC123). Call it whenever you learn something new.",
+    "description": "Save or update what you learned about the attendee you're texting, and join them to an event when they give you its code (looks like EV-ABC123). Call it whenever you learn something new.",
     "inputSchema": {
       "type": "object",
       "properties": {
-        "event_code": { "type": "string", "description": "Event join code, e.g. K-EYGVDN" },
+        "event_code": { "type": "string", "description": "Event join code, e.g. EV-9R6DPT" },
         "name": { "type": "string" },
         "headline": { "type": "string", "description": "Role and company" },
         "bio": { "type": "string" },

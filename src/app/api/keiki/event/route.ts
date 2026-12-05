@@ -1,7 +1,7 @@
 import { one } from "@/lib/db";
 import { keikiAuthorized, unauthorized } from "@/lib/keiki-auth";
 
-// GET /api/keiki/event?code=K-XXXXXX — lets the agent confirm an event code and learn about it.
+// GET /api/keiki/event?code=EV-XXXXXX — lets the agent confirm an event code and learn about it.
 export async function GET(req: Request) {
   if (!keikiAuthorized(req)) return unauthorized();
   const code = new URL(req.url).searchParams.get("code") ?? "";

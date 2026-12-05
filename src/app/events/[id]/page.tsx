@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireOrganizer } from "@/lib/session";
 import { one, query } from "@/lib/db";
+import { agentPhone, joinMessage, qrDataUrl, smsUrl } from "@/lib/join";
 
 type Event = { id: string; name: string; event_date: string; venue: string; company_goal: string | null; join_code: string };
 type AttendeeRow = { id: string; name: string | null; headline: string | null; interests: string[]; looking_for: string | null; matches: number };
@@ -24,6 +25,11 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
      WHERE ea.event_id = $1 ORDER BY ea.joined_at`,
     [id],
   );
+  const phone = agentPhone();
+  const message = joinMessage(event.name, event.join_code);
+  const sms = phone ? smsUrl(phone, message) : null;
+  const qr = sms ? await qrDataUrl(sms) : null;
+
   return (
     <main>
       <p><Link href="/dashboard">← Dashboard</Link></p>
@@ -34,9 +40,41 @@ export default async function EventPage({ params }: { params: Promise<{ id: stri
         <dt>Company goal</dt><dd>{event.company_goal ?? "—"}</dd>
         <dt>Join code</dt><dd><code>{event.join_code}</code></dd>
       </dl>
+      <h2>Let attendees join</h2>
+      {phone ? (
+        <>
+          <p>Show this QR code at the venue (screen, badge, table card) or paste the link into your event chat.</p>
+          <p>
+            <a href={sms!}>
+              <img src={qr!} alt={`QR code: text ${phone} to join ${event.name}`} width={320} height={320} />
+            </a>
+          </p>
+          <p>
+            <a href={qr!} download={`${event.join_code}-qr.png`}>Download QR code (PNG)</a>
+          </p>
+          <dl>
+            <dt>Agent number</dt><dd>{phone}</dd>
+            <dt>Pre-filled message</dt><dd><code>{message}</code></dd>
+            <dt>Link</dt><dd><code>{sms}</code></dd>
+          </dl>
+        </>
+      ) : (
+        <p role="alert">No agent phone number configured. Set KEIKI_AGENT_PHONE in .env.</p>
+      )}
+
+      <h2>What to expect</h2>
+      <ol>
+        <li>An attendee scans the QR code with their phone camera. Their Messages app opens with a text to the event agent already written.</li>
+        <li>They tap send. They shouldn&apos;t edit the codes in the message: <code>{event.join_code}</code> ties them to this event{process.env.KEIKI_AGENT_CODE ? <>, and <code>K-{process.env.KEIKI_AGENT_CODE}</code> routes the text to your agent</> : null}.</li>
+        <li>The agent replies within a few seconds, welcomes them to {event.name}, and asks a few short questions: their name, what they do, what they&apos;re into and who they&apos;d like to meet.</li>
+        <li>As they answer, their profile is saved and they show up in the Attendees list below.</li>
+        <li>Once the agent knows enough, it texts them up to 3 people at this event worth meeting, each with a reason and an opening line. The Matches column counts these.</li>
+        <li>Matches get better as more people join, so attendees can ask the agent again later in the event.</li>
+      </ol>
       <p>
-        Share with attendees: <em>Text <strong>{event.join_code}</strong> to our event agent to get matched with the best people in the room.</em>
+        Notes: phone numbers are never shared between attendees; introductions use names only. The number is an iMessage line, so iPhone works best. Attendees without a camera can text the message above to {phone ?? "the agent number"}.
       </p>
+
       <h2>Attendees ({attendees.length})</h2>
       {attendees.length === 0 ? (
         <p>No one has joined yet.</p>

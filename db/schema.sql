@@ -68,3 +68,7 @@ CREATE TABLE IF NOT EXISTS matches (
   created_at           timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS matches_event_attendee_idx ON matches(event_id, attendee_id);
+
+-- Event codes moved from K-XXXXXX to EV-XXXXXX so they can't be confused with Keiki's
+-- own K-XXXXXX agent routing codes on the shared line.
+UPDATE events SET join_code = 'EV-' || substr(join_code, 3) WHERE join_code LIKE 'K-%';
