@@ -16,7 +16,7 @@
       "media": true,
       "guards": true,
       "steering": true,
-      "loops": true
+      "loops": false
     }
   },
   "tools": {

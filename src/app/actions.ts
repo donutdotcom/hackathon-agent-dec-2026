@@ -109,22 +109,32 @@ export async function generateEventReport(eventId: string) {
 
 async function ownEvent(eventId: string) {
   const org = await requireOrganizer();
-  const owns = await one("SELECT 1 FROM events WHERE id = $1 AND organizer_id = $2", [eventId, org.id]);
-  if (!owns) redirect("/dashboard");
+  const ev = await one<{ join_code: string }>("SELECT join_code FROM events WHERE id = $1 AND organizer_id = $2", [eventId, org.id]);
+  if (!ev) redirect("/dashboard");
+  return ev;
+}
+
+/** Push: ask Keiki to run a turn in each attendee's conversation so the agent sends what's queued. */
+async function pushToAttendees(eventId: string, code: string, why: string) {
+  const { noticeEventAttendees } = await import("@/lib/keiki");
+  const results = await noticeEventAttendees(eventId, code, why);
+  return `${results.filter((r) => r.ok).length}/${results.length}`;
 }
 
 /** Demo: end the event now. Attendees' background checks then send the closing message (thanks + CTA). */
 export async function endEventNow(eventId: string) {
-  await ownEvent(eventId);
+  const ev = await ownEvent(eventId);
   await one("UPDATE events SET ended_at = COALESCE(ended_at, now()) WHERE id = $1", [eventId]);
-  redirect(`/events/${eventId}?demo=ended`);
+  const pushed = await pushToAttendees(eventId, ev.join_code, "the event just ended");
+  redirect(`/events/${eventId}?demo=ended&pushed=${pushed}`);
 }
 
 /** Demo: jump to "the morning after". Background checks then send the recap with the contact-swap offer. */
 export async function startMorningAfterNow(eventId: string) {
-  await ownEvent(eventId);
+  const ev = await ownEvent(eventId);
   await one("UPDATE events SET ended_at = COALESCE(ended_at, now()), morning_after_at = now() WHERE id = $1", [eventId]);
-  redirect(`/events/${eventId}?demo=morning`);
+  const pushed = await pushToAttendees(eventId, ev.join_code, "it's the morning after the event");
+  redirect(`/events/${eventId}?demo=morning&pushed=${pushed}`);
 }
 
 /** Demo: put the event back to "live" so the post-event flow can be shown again. Keeps all data. */

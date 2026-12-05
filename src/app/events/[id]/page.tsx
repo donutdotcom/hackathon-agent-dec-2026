@@ -11,8 +11,8 @@ type AttendeeRow = { id: string; name: string | null; headline: string | null; i
 const UUID = /^[0-9a-f-]{36}$/i;
 
 const DEMO_NOTICES: Record<string, string> = {
-  ended: "Event ended. Attendees with a background check get the thank-you and your after-event question within 5 minutes. Anyone else gets it the next time they text the agent.",
-  morning: "It's now \"the morning after\". Attendees get the recap of who they met and the contact-swap offer on their next background check, or the next time they text.",
+  ended: "Event ended. The agent is texting each attendee the thank-you and your after-event question now.",
+  morning: "It's now \"the morning after\". The agent is texting each attendee the recap of who they met and the contact-swap offer now.",
   reset: "Demo reset: the event is live again and the post-event messages can be sent again.",
 };
 
@@ -21,11 +21,11 @@ export default async function EventPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ demo?: string }>;
+  searchParams: Promise<{ demo?: string; pushed?: string }>;
 }) {
   const org = await requireOrganizer();
   const { id } = await params;
-  const { demo } = await searchParams;
+  const { demo, pushed } = await searchParams;
   if (!UUID.test(id)) notFound();
   const event = await one<Event>(
     `SELECT id, name, event_date::text, venue, company_goal, post_event_cta, join_code,
@@ -54,7 +54,12 @@ export default async function EventPage({
         <Link href={`/events/${event.id}/edit`}>Edit event</Link> | <Link href={`/events/${event.id}/report`}>Report and insights</Link> |{" "}
         <Link href={`/events/${event.id}/post-event`}>Preview after-event texts</Link>
       </p>
-      {demo && DEMO_NOTICES[demo] && <p role="status">{DEMO_NOTICES[demo]}</p>}
+      {demo && DEMO_NOTICES[demo] && (
+        <p role="status">
+          {DEMO_NOTICES[demo]}
+          {pushed && ` (Pushed to ${pushed} attendees' conversations. Test attendees without a real conversation are skipped.)`}
+        </p>
+      )}
       <fieldset>
         <legend>Demo controls</legend>
         <p>
