@@ -54,9 +54,10 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
 
 - Agent: "Event Agent" `84d1d50e-3197-477d-9314-ca252a66c774`. Dashboard: https://onkeiki.com/agents/84d1d50e-3197-477d-9314-ca252a66c774?tab=details.
 - Current state of the agent:
-  - Runs on the `flue` cloud harness. Its model is a DeepSeek flash model.
-  - The system prompt is a placeholder (`eg...`).
-  - It has no dedicated phone line, tools, webhooks or org secrets.
+  - Runs on the `flue` cloud harness with `anthropic/claude-sonnet-5.5`, effort low. Sandbox, MCP, scrape, browser, memory and subagents are off. These were what made it improvise on "autopilot".
+  - The system prompt comes from `prompts/agent.md`. The tools `save_attendee_profile`, `find_matches` and `get_my_profile` are enabled.
+  - It needs two Keiki org secrets, `EVENTBOOST_BASE_URL` and `EVENTBOOST_TOOL_SECRET`. Until they're set, the tools return "EventBoost is not configured".
+  - It has no dedicated phone line or webhooks.
   - It answers on Keiki's **shared iMessage number +17796251378** (`agents.get_shared_line`). Messages must include `(K-EYGVDN)` to route to our agent.
   - Its API gateway and A2A are off.
 - The Keiki MCP (`search` + `execute` with `keiki.*`) can do the following:
@@ -70,13 +71,22 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
 - Our side:
   - `/api/keiki/event?code=`, `/api/keiki/attendee` (GET by identity, POST upsert + join by code) and `/api/keiki/matches` (POST).
   - Auth: header `x-keiki-secret` = `KEIKI_TOOL_SECRET`.
-- Drafts in `keiki/`: `tools/save_attendee_profile.js`, `tools/find_matches.js`, `tools/schemas.json`, `system-prompt.md`.
-- **Unverified:** what `ctx` exposes in a tool (sender identity? secrets?). The drafts guess `ctx.contact.phone` / `ctx.secrets`; confirm on the first test run.
+- **Prompts (the agent's brain) live in `prompts/`.** See `prompts/README.md`.
+  - `agent.md` and `tools/*.md` reach Keiki via `npm run keiki:bundle`, then a push through the Keiki MCP.
+  - `matchmaker.md` and `join-message.txt` are read live by our server.
+  - Settings, tool schemas and the agent id are in `keiki/agent.json`. Tool code is in `keiki/tools/*.js`, with `_shared.js` appended to each tool.
+  - To sync: run `keiki:bundle`, read `keiki/.bundle.json`, then call `agents.get_edit`, `agents.post_by_id` (with `expectedUpdatedAt`), and for each tool `put_tools_by_toolId` followed by `post_tools_enable`. Saving a tool disables it until it's re-enabled.
+- **Tool runtime (verified with a probe):**
+  - `ctx.phone`: the sender identity (`tool-builder:test` in test runs).
+  - `ctx.secrets.get(name)`.
+  - `ctx.fetch`, `ctx.log`.
+  - `ctx.userState` and `ctx.storage`: get/set and a query store.
+  - `ctx.channel`, `ctx.files`, `ctx.attachments`.
+  - A tool's source may define helper functions after `run`.
 - **Next steps:**
-  1. Get a public URL (ngrok/Vercel). Keiki can't reach localhost.
-  2. Set the Keiki secrets `EVENTBOOST_BASE_URL` and `EVENTBOOST_TOOL_SECRET`.
-  3. Install, test and enable the tools.
-  4. Set the system prompt.
+  1. Get a public URL. Plan: the user runs `tailscale funnel --bg --https=8443 3000`; the auto-mode classifier blocks Claude from opening a funnel.
+  2. The user sets the Keiki secrets `EVENTBOOST_BASE_URL` and `EVENTBOOST_TOOL_SECRET`. Claude is blocked from reading the secret out of `.env`.
+  3. Test the tools end to end.
   5. Optionally attach a dedicated line. The shared number works for now.
 
 ## Attendee join flow (QR)

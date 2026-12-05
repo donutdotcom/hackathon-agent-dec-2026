@@ -1,4 +1,4 @@
-// Prepended to every tool's source by scripts/keiki-bundle.mjs (Keiki tools must be self-contained).
+// Shared helper, appended to each tool by scripts/keiki-bundle.mjs (Keiki tools must be self-contained).
 // Keiki runtime: ctx.phone = the texter's identity (phone / email / tg:123), ctx.secrets.get(name),
 // ctx.fetch, ctx.log. Our server URL and shared secret are Keiki org secrets.
 async function callEventBoost(ctx, method, path, body) {
