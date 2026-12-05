@@ -11,8 +11,8 @@ type AttendeeRow = { id: string; name: string | null; headline: string | null; i
 const UUID = /^[0-9a-f-]{36}$/i;
 
 const DEMO_NOTICES: Record<string, string> = {
-  ended: "Event ended. Within a few minutes, each attendee's background check sends the thank-you and your after-event question.",
-  morning: "It's now \"the morning after\". Attendees get the recap of who they met and the contact-swap offer on their next background check.",
+  ended: "Event ended. Attendees with a background check get the thank-you and your after-event question within 5 minutes. Anyone else gets it the next time they text the agent.",
+  morning: "It's now \"the morning after\". Attendees get the recap of who they met and the contact-swap offer on their next background check, or the next time they text.",
   reset: "Demo reset: the event is live again and the post-event messages can be sent again.",
 };
 

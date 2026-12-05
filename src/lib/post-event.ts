@@ -80,11 +80,15 @@ async function eventByCode(code: string) {
 }
 
 async function unansweredUpdates(attendeeId: string) {
+  // Background sends since the attendee last spoke (any of their own turns: saves, matches, swaps,
+  // or a check the agent ran because they just texted).
   const r = await one<{ n: number }>(
     `SELECT count(*)::int AS n FROM agent_activity
      WHERE attendee_id = $1 AND action = 'check_updates' AND (result->>'sent')::int > 0
+       AND COALESCE(result->>'user_texted', 'false') <> 'true'
        AND created_at > COALESCE((SELECT max(created_at) FROM agent_activity
-                                  WHERE attendee_id = $1 AND action IN ('save_profile', 'find_matches', 'swap_contacts')), 'epoch')`,
+                                  WHERE attendee_id = $1 AND (action IN ('save_profile', 'find_matches', 'swap_contacts')
+                                     OR (action = 'check_updates' AND result->>'user_texted' = 'true'))), 'epoch')`,
     [attendeeId],
   );
   return r?.n ?? 0;
@@ -97,7 +101,12 @@ export type Update = { messages: string[]; keep_checking: boolean; kind: string 
  * Phases: during the event → new match intros; once ended → closing (thanks + CTA);
  * the morning after → recap with a contact-swap offer; then mutual swaps as they happen.
  */
-export async function nextUpdate(eventCode: string, attendeeId: string, name: string | null): Promise<Update | { error: string }> {
+export async function nextUpdate(
+  eventCode: string,
+  attendeeId: string,
+  name: string | null,
+  userTexted = false, // the attendee just messaged: not an unprompted send, so no cap
+): Promise<Update | { error: string }> {
   const event = await eventByCode(eventCode);
   if (!event) return { error: "event_not_found" };
   const ea = await one<{ closing_sent_at: string | null; recap_sent_at: string | null }>(
@@ -106,7 +115,7 @@ export async function nextUpdate(eventCode: string, attendeeId: string, name: st
   );
   if (!ea) return { error: "not_joined" };
 
-  if ((await unansweredUpdates(attendeeId)) >= MAX_UNANSWERED_UPDATES) {
+  if (!userTexted && (await unansweredUpdates(attendeeId)) >= MAX_UNANSWERED_UPDATES) {
     return { messages: [], keep_checking: true, kind: "waiting_for_reply" };
   }
 

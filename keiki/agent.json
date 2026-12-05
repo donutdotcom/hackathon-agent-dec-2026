@@ -122,6 +122,10 @@
         "event_code": {
           "type": "string",
           "description": "Event code, e.g. EV-9R6DPT"
+        },
+        "user_texted": {
+          "type": "boolean",
+          "description": "true when you're checking because they just texted you (not from the background loop)"
         }
       },
       "required": [

@@ -121,7 +121,9 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
 - **Contact swaps.** `swap_contacts` tool → `POST /api/keiki/swap`, stored in the `contact_swaps` table. A contact is shared only when both people asked. It accepts names, list numbers, "both" or "all".
 - **Demo mode.** `DEMO_MODE=true` makes the recap fall back to sample people (`src/lib/demo.ts`) when an attendee had no real matches. Sample people always say yes, and their contacts are fake.
 - **Templates and preview.** Message templates are in `prompts/messages/`. The preview screen is `/events/[id]/post-event`.
-- **Not yet verified on a real phone:** whether Keiki loop messages are delivered on the shared line.
+- **Loops only exist if the agent created one in that conversation.** Conversations from before the loop prompt have none. As a fallback, the agent calls `check_updates` with `user_texted: true` whenever the attendee texts after the event ends. That bypasses the 2-send cap and counts as a reply.
+- **Pushing a message into an existing thread works on the shared line**, verified 2026-12-05 by delivering a text to the user's phone. The sequence is MCP `conversations.post_takeover`, then `conversations.post_messages({text})`, then `conversations.delete_takeover` (all with `agentId`). Claude needs the user's explicit request to do this, because the auto-mode classifier blocks it otherwise. Our server can't do it yet: it has no Keiki API path.
+- **Not yet verified:** whether Keiki loops deliver on the shared line.
 
 ## Local test data
 
