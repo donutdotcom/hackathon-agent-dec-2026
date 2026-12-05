@@ -16,15 +16,26 @@ const Body = z.object({
   // Kept only in the activity log, for reports: the attendee's own words and what they talked about.
   said: z.string().max(4000).optional(),
   topics: z.array(z.string()).optional(),
+  // Extra matching details, stored in attendees.profile.
+  offers: z.string().optional(), // what they can offer others
+  intents: z.array(z.string()).optional(), // hiring, raising, selling, job hunting, partnering...
+  based_in: z.string().optional(),
+  markets: z.array(z.string()).optional(),
+  challenge: z.string().optional(), // biggest challenge right now
   extra: z.record(z.string(), z.unknown()).optional(),
 });
+
+const PROFILE_FIELDS = ["offers", "intents", "based_in", "markets", "challenge"] as const;
 
 // POST /api/keiki/attendee — save what the agent learned about an attendee (and join them to an event).
 export async function POST(req: Request) {
   if (!keikiAuthorized(req)) return unauthorized();
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: parsed.error.flatten() }, { status: 400 });
-  const result = await upsertAttendee(parsed.data);
+  const profileExtras = Object.fromEntries(
+    PROFILE_FIELDS.filter((k) => parsed.data[k] !== undefined).map((k) => [k, parsed.data[k]]),
+  );
+  const result = await upsertAttendee({ ...parsed.data, extra: { ...parsed.data.extra, ...profileExtras } });
   await logActivity({
     action: "save_profile",
     identity: parsed.data.identity,

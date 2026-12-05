@@ -122,3 +122,10 @@ CREATE TABLE IF NOT EXISTS event_reports (
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS event_reports_event_idx ON event_reports(event_id, created_at DESC);
+
+-- Two-way matching and proactive match texts.
+-- source: 'requested' (the attendee asked) or 'reverse' (someone new joined who's a good fit for them).
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS source text NOT NULL DEFAULT 'requested';
+-- When the agent told the attendee about this match (null = not delivered yet).
+ALTER TABLE matches ADD COLUMN IF NOT EXISTS delivered_at timestamptz;
+UPDATE matches SET delivered_at = created_at WHERE source = 'requested' AND delivered_at IS NULL;

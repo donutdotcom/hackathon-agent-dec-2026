@@ -1,7 +1,8 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { one } from "@/lib/db";
 import { findAttendeeByIdentity } from "@/lib/attendees";
-import { findMatches } from "@/lib/matching";
+import { findMatches, findWhoBenefits } from "@/lib/matching";
 import { logActivity } from "@/lib/activity";
 import { keikiAuthorized, unauthorized } from "@/lib/keiki-auth";
 
@@ -24,6 +25,8 @@ export async function POST(req: Request) {
   try {
     const matches = await findMatches(event.id, attendee.id, parsed.data.limit);
     await logActivity({ ...log, result: { matches: matches.map((m) => ({ id: m.attendee_id, score: m.score })) } });
+    // After replying: queue this person as a match for anyone already here who'd want to meet them.
+    after(() => findWhoBenefits(event.id, attendee.id).catch((e) => console.error("findWhoBenefits failed", e)));
     return Response.json({ matches });
   } catch (e) {
     await logActivity({ ...log, result: { error: (e as Error).message } });

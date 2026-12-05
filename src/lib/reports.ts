@@ -72,7 +72,7 @@ async function reportInput(eventId: string) {
     [eventId],
   );
   const attendees = await query(
-    `SELECT a.name, a.headline, a.bio, a.interests, a.looking_for, ea.goals,
+    `SELECT a.name, a.headline, a.bio, a.interests, a.looking_for, ea.goals, a.profile,
             (SELECT count(*)::int FROM matches m WHERE m.event_id = $1 AND m.attendee_id = a.id) AS matches_received
      FROM event_attendees ea JOIN attendees a ON a.id = ea.attendee_id WHERE ea.event_id = $1`,
     [eventId],

@@ -27,25 +27,43 @@ type Row = {
   interests: string[];
   looking_for: string | null;
   goals: string | null;
+  profile: Record<string, unknown>; // offers, intents, based_in, markets, challenge...
 };
 
-/** Ask Claude for the best people in the room for one attendee, save and return them. */
-export async function findMatches(eventId: string, attendeeId: string, limit = 3) {
-  const event = await one<{ name: string; company_goal: string | null; venue: string; event_date: string }>(
-    "SELECT name, company_goal, venue, event_date::text FROM events WHERE id = $1",
-    [eventId],
-  );
-  if (!event) throw new Error("event not found");
-
-  const people = await query<Row>(
-    `SELECT a.id, a.name, a.headline, a.bio, a.interests, a.looking_for, ea.goals
+async function eventPeople(eventId: string) {
+  return query<Row>(
+    `SELECT a.id, a.name, a.headline, a.bio, a.interests, a.looking_for, ea.goals, a.profile
      FROM event_attendees ea JOIN attendees a ON a.id = ea.attendee_id
      WHERE ea.event_id = $1`,
     [eventId],
   );
+}
+
+async function eventInfo(eventId: string) {
+  return one<{ name: string; company_goal: string | null; venue: string; event_date: string }>(
+    "SELECT name, company_goal, venue, event_date::text FROM events WHERE id = $1",
+    [eventId],
+  );
+}
+
+/** Ask Claude for the best people in the room for one attendee, save and return them. */
+export async function findMatches(eventId: string, attendeeId: string, limit = 3) {
+  const event = await eventInfo(eventId);
+  if (!event) throw new Error("event not found");
+
+  const people = await eventPeople(eventId);
   const me = people.find((p) => p.id === attendeeId);
   if (!me) throw new Error("attendee is not part of this event");
-  const others = people.filter((p) => p.id !== attendeeId);
+  // Skip people this attendee has already been introduced to, so "who else?" brings someone new.
+  const already = new Set(
+    (
+      await query<{ matched_attendee_id: string }>(
+        "SELECT matched_attendee_id FROM matches WHERE event_id = $1 AND attendee_id = $2 AND delivered_at IS NOT NULL",
+        [eventId, attendeeId],
+      )
+    ).map((r) => r.matched_attendee_id),
+  );
+  const others = people.filter((p) => p.id !== attendeeId && !already.has(p.id));
   if (others.length === 0) return [];
 
   const response = await anthropic.beta.messages.parse({
@@ -80,8 +98,8 @@ export async function findMatches(eventId: string, attendeeId: string, limit = 3
 
   for (const m of picks) {
     await query(
-      `INSERT INTO matches (event_id, attendee_id, matched_attendee_id, score, reason, icebreaker)
-       VALUES ($1, $2, $3, $4, $5, $6)`,
+      `INSERT INTO matches (event_id, attendee_id, matched_attendee_id, score, reason, icebreaker, source, delivered_at)
+       VALUES ($1, $2, $3, $4, $5, $6, 'requested', now())`,
       [eventId, attendeeId, m.attendee_id, m.score, m.reason, m.icebreaker],
     );
   }
@@ -90,4 +108,50 @@ export async function findMatches(eventId: string, attendeeId: string, limit = 3
     const p = byId.get(m.attendee_id)!;
     return { ...m, name: p.name, headline: p.headline };
   });
+}
+
+const REVERSE_MIN_SCORE = 0.6; // these are texted unprompted, so the bar is higher
+
+/**
+ * Someone new joined (or completed their profile): find attendees already at the event who would want to
+ * meet them, and queue those matches for delivery (matches.source = 'reverse', delivered_at = null).
+ */
+export async function findWhoBenefits(eventId: string, newcomerId: string) {
+  const event = await eventInfo(eventId);
+  if (!event) return 0;
+  const people = await eventPeople(eventId);
+  const newcomer = people.find((p) => p.id === newcomerId);
+  if (!newcomer?.name || !newcomer.looking_for) return 0; // profile not ready yet
+  const existing = new Set(
+    (
+      await query<{ attendee_id: string }>(
+        "SELECT attendee_id FROM matches WHERE event_id = $1 AND matched_attendee_id = $2",
+        [eventId, newcomerId],
+      )
+    ).map((r) => r.attendee_id),
+  );
+  const candidates = people.filter((p) => p.id !== newcomerId && !existing.has(p.id) && p.name);
+  if (candidates.length === 0) return 0;
+
+  const response = await anthropic.beta.messages.parse({
+    model: MODEL,
+    max_tokens: 16000,
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    output_config: { effort: "low", format: zodOutputFormat(MatchSchema) },
+    system: loadPrompt("matchmaker-reverse.md"),
+    messages: [{ role: "user", content: JSON.stringify({ event, newcomer, attendees: candidates }) }],
+  });
+  if (response.stop_reason === "refusal" || !response.parsed_output) return 0;
+
+  const byId = new Map(candidates.map((p) => [p.id, p]));
+  const picks = response.parsed_output.matches.filter((m) => byId.has(m.attendee_id) && m.score >= REVERSE_MIN_SCORE);
+  for (const m of picks) {
+    await query(
+      `INSERT INTO matches (event_id, attendee_id, matched_attendee_id, score, reason, icebreaker, source)
+       VALUES ($1, $2, $3, $4, $5, $6, 'reverse')`,
+      [eventId, m.attendee_id, newcomerId, m.score, m.reason, m.icebreaker],
+    );
+  }
+  return picks.length;
 }
