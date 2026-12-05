@@ -10,6 +10,7 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
 - This folder is its own git repo (`main`). The parent `~/workspace/sandbox` is a different repo, so never commit there.
 - **Plain HTML only** for now: no CSS, no styling libs, no Tailwind. Design comes later.
 - Never commit `.env` (it's gitignored). `.env.example` is the template. Some values may be reused on Vercel later.
+- **Keep all data. Never delete rows**, test data included. Conversation data feeds improvements and organizer reports.
 - **Changes to the live Keiki agent need the user's OK first.** That includes tools, prompt, secrets, lines and webhooks. Read-only Keiki calls are fine.
 
 ## Stack and commands
@@ -101,8 +102,17 @@ SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent t
 - The agent API returns each event's `status` (upcoming/today/ended, by `current_date`), `post_event_cta` and the attendee's `cta_response`. `save_attendee_profile` stores `cta_response` in `event_attendees`, and the event page shows it.
 - Delivery: the agent sends it only when an attendee texts after the event (`prompts/agent.md`, step 6). Sending it to everyone automatically needs a dedicated Keiki line (`agents.post_conversations`) or Keiki loops. Not built yet.
 
+## Data retention and reports
+
+- `agent_activity` is append-only. Every `/api/keiki/*` call is logged with its full input (`src/lib/activity.ts`), including `said` (the attendee's verbatim words) and `topics` the agent sends with each save.
+- `conversation_messages` holds full transcripts, imported idempotently with `POST /api/keiki/transcripts` (`{identity, messages:[{id, direction, content, createdAt}]}`).
+  - Our server can't pull from Keiki yet. The public API (`/openapi.json`) only exposes developer-messaging conversations, not agent threads.
+  - To sync, Claude runs `agents.get_conversations` and `get_conversations_by_phone` through the MCP, writes the result to a scratch JSON, and curls it to the endpoint with the secret from `.env`.
+- `event_reports` keeps every report generated. `/events/[id]/report` shows live metrics (`src/lib/reports.ts`), top interests (profile tags plus topics heard), who people came to meet, CTA answers, and Claude insights (`prompts/event-report.md`, Opus 5.5, effort medium, about 30 seconds).
+
 ## Local test data
 
 - Organizer `demo-eo@example.test` (Demo Events Co).
 - Event "AI Builders Night", code `EV-9R6DPT`. Its date is moved to 2026-12-01 so it counts as ended, and its CTA is "What was the best conversation you had tonight?".
 - Attendees: Ana (+15550000001, climate founder), Ben (+15550000002, climate VC) and Cara (cara@example.test, pastry chef).
+- The user's real test: Fabiano (+16046794078) in event Test1 (`EV-4VWSMD`). The transcript is imported.

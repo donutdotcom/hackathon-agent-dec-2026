@@ -39,8 +39,8 @@ export async function eventMetrics(eventId: string): Promise<Metrics> {
        (SELECT count(*)::int FROM conversation_messages cm JOIN event_attendees ea ON ea.attendee_id = cm.attendee_id
           WHERE ea.event_id = $1 AND cm.direction = 'outbound' AND cm.sent_at >= ea.joined_at - interval '1 hour') AS messages_from_agent,
        (SELECT count(*)::int FROM agent_activity WHERE event_id = $1) AS agent_actions,
-       (SELECT min(joined_at)::text FROM event_attendees WHERE event_id = $1) AS first_join,
-       (SELECT max(joined_at)::text FROM event_attendees WHERE event_id = $1) AS last_join`,
+       (SELECT to_char(min(joined_at), 'YYYY-MM-DD HH24:MI') FROM event_attendees WHERE event_id = $1) AS first_join,
+       (SELECT to_char(max(joined_at), 'YYYY-MM-DD HH24:MI') FROM event_attendees WHERE event_id = $1) AS last_join`,
     [eventId],
   );
   return m!;

@@ -40,7 +40,7 @@ export default async function ReportPage({
       [id],
     ),
     query<ReportRow>(
-      "SELECT id, insights, model, created_at::text FROM event_reports WHERE event_id = $1 ORDER BY created_at DESC",
+      "SELECT id, insights, model, to_char(created_at, 'YYYY-MM-DD HH24:MI') AS created_at FROM event_reports WHERE event_id = $1 ORDER BY created_at DESC",
       [id],
     ),
   ]);
