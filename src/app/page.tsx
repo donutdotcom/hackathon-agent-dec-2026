@@ -14,7 +14,7 @@ export default async function Home() {
       <section className="hero">
         <h1>Help every attendee meet the right people.</h1>
         <p className="lead">
-          EventBoost gives your attendees an agent they text with. It learns who they are and introduces them to the
+          Gatsby gives your attendees an agent they text with. It learns who they are and introduces them to the
           people at your event most worth meeting.
         </p>
         <div className="row">

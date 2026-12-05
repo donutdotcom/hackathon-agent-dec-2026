@@ -19,7 +19,7 @@ export async function TopBar() {
       <div className="container topbar-inner">
         <Link href={org ? "/dashboard" : "/"} className="brand">
           <span className="brand-mark" aria-hidden />
-          EventBoost
+          Gatsby
         </Link>
         <nav className="nav">
           {org ? (

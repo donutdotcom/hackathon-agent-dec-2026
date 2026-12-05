@@ -1,6 +1,8 @@
 @AGENTS.md
 
-# EventBoost (hackathon project)
+# Gatsby (hackathon project, formerly EventBoost)
+
+The product is called **Gatsby** in everything organizers and attendees see. Internal identifiers keep the old name on purpose: the `event_boost` database, the `EVENTBOOST_*` Keiki secrets and `callEventBoost` in the tool code. Renaming those would break the live agent.
 
 SaaS for event organizers (EO). An EO gives their attendees (AT) a Keiki agent that texts with them, learns who they are, and uses Claude to connect each AT with the best people in the room. It's a hackathon: fill gaps with sensible defaults and keep moving.
 

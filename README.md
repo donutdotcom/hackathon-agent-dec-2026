@@ -1,4 +1,4 @@
-# EventBoost (hackathon)
+# Gatsby (hackathon, formerly EventBoost)
 
 SaaS for event organizers (EO): give attendees (AT) a Keiki agent that texts with them, learns who they are, and uses Claude to connect them with the best people in the room.
 

@@ -6,7 +6,7 @@ import "./globals.css";
 const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
 
 export const metadata: Metadata = {
-  title: "EventBoost",
+  title: "Gatsby",
   description: "An agent that connects your attendees with the best people in the room.",
 };
 
